@@ -80,10 +80,9 @@ This network monitoring tool is designed for **legitimate network administration
    ```
 
 2. **Web Dashboard Security**
-   - By default, dashboard binds to 0.0.0.0 (all interfaces)
-   - Change to 127.0.0.1 in config.py for local-only access
-   - Don't expose to the internet without authentication
-   - Consider using a reverse proxy with authentication
+   - By default, the dashboard binds to 127.0.0.1 (this machine only)
+   - With `--host 0.0.0.0` it requires a password (`--password` / `NETMON_PASSWORD`, or a random one printed at startup)
+   - Don't expose it to the internet; Basic auth is not encrypted, so use a VPN or an HTTPS reverse proxy for remote access
 
 3. **Network Isolation**
    - Run on a dedicated monitoring machine if possible
@@ -196,18 +195,14 @@ If you discover suspicious activity:
 
 ### Secure Configuration
 
-Edit `config.py`:
+Settings come from environment variables (see `netmon/config.py`):
 
-```python
-# Bind only to localhost for web dashboard
-DASHBOARD_HOST = "127.0.0.1"
-
-# Disable debug mode in production
-DEBUG_MODE = False
-
-# Limit data retention
-MAX_CONNECTIONS = 1000
-CONNECTION_TIMEOUT = 300  # 5 minutes
+```bash
+export NETMON_HOST=127.0.0.1          # local-only dashboard (default)
+export NETMON_PASSWORD='long-random'  # required if you bind to the network
+export NETMON_REPORT_TTL_HOURS=4      # delete uploaded-PCAP reports sooner
+export NETMON_PERSIST=0               # don't keep history on disk
+export MONITOR_KEEP_PACKETS=2000      # fewer packets kept in memory
 ```
 
 ## Compliance Considerations

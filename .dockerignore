@@ -1,0 +1,9 @@
+.git
+__pycache__
+*.pcap
+*.pcapng
+*.cap
+!samples/demo.pcap
+*_report.txt
+.venv
+venv

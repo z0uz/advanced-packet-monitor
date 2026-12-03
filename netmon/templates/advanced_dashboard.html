@@ -628,6 +628,14 @@
             cursor: pointer; font-family: inherit; text-decoration: none; font-size: 12px;
         }
         .pcap-btn:disabled { opacity: 0.4; cursor: default; }
+        .pcap-progress { height: 14px; border: 1px solid #00ff00; margin: 8px 0; display: none; position: relative; }
+        .pcap-progress div { height: 100%; background: #00aa00; width: 0; transition: width .3s; }
+        .pcap-progress span { position: absolute; left: 6px; top: -1px; font-size: 11px; color: #fff; }
+        .pcap-jobs { font-size: 12px; margin: 6px 0; }
+        .pcap-jobs a { color: #00ffff; cursor: pointer; margin-right: 10px; }
+        #pcapAi { white-space: pre-wrap; border: 1px dashed #00ffff; padding: 8px; margin: 8px 0; display: none; color: #00ffff; }
+        .hist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .hist-table td, .hist-table th { border-bottom: 1px solid #003300; padding: 3px 6px; text-align: left; vertical-align: top; word-break: break-all; }
         .pcap-drop { border: 1px dashed #004400; padding: 14px; text-align: center; color: #00aa00; margin-bottom: 10px; }
         .pcap-drop.over { border-color: #00ff00; background: #001100; }
         #pcapReport {
@@ -806,6 +814,10 @@
                 <div class="stat-label">ALERTS</div>
                 <div class="stat-value" id="alertCount">0</div>
             </div>
+            <div class="stat-card" id="errorCard" title="Packets that failed to decode (details in the log)">
+                <div class="stat-label">DECODE ERRORS</div>
+                <div class="stat-value" id="errorCount">0</div>
+            </div>
         </div>
 
         <!-- Main Layout: Left Sidebar + Right Content -->
@@ -838,6 +850,7 @@
                     <div class="tab" onclick="showTab('dns')">DNS</div>
                     <div class="tab" onclick="showTab('http')">HTTP</div>
                     <div class="tab" onclick="showTab('pcap')">PCAP ANALYSIS</div>
+                    <div class="tab" onclick="showTab('history');loadHistory()">HISTORY</div>
                 </div>
 
                 <!-- Activity Stream Tab (Default) -->
@@ -929,9 +942,29 @@
                             <a class="pcap-btn" id="pcapOpenRaw" target="_blank" style="display:none">OPEN RAW TEXT</a>
                             <input type="text" id="pcapSearch" placeholder="find in report..." size="24" onkeydown="if(event.key==='Enter')searchReport()">
                             <button class="pcap-btn" onclick="searchReport()">FIND</button>
+                            <button class="pcap-btn" id="pcapAiBtn" style="display:none" onclick="aiReport()">AI ASSESSMENT</button>
                             <span id="pcapStatus" style="color:#ffff00;font-size:12px;"></span>
                         </div>
+                        <div class="pcap-progress" id="pcapProgress"><div></div><span></span></div>
+                        <div class="pcap-jobs" id="pcapJobs"></div>
+                        <div id="pcapAi"></div>
                         <pre id="pcapReport">No capture analyzed yet.</pre>
+                    </div>
+                </div>
+
+                <div id="history-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ HISTORY (saved across restarts)</div>
+                        <div class="pcap-controls">
+                            <select id="histType" onchange="loadHistory()">
+                                <option value="alerts">alerts</option><option value="dns">DNS queries</option>
+                                <option value="http">HTTP</option><option value="devices">devices</option><option value="sites">sites</option>
+                            </select>
+                            <input type="text" id="histQuery" placeholder="search..." size="30" onkeydown="if(event.key==='Enter')loadHistory()">
+                            <button class="pcap-btn" onclick="loadHistory()">SEARCH</button>
+                            <span id="histStatus" style="color:#ffff00;font-size:12px;"></span>
+                        </div>
+                        <div id="histContainer" style="max-height:600px;overflow:auto;"></div>
                     </div>
                 </div>
 
@@ -974,6 +1007,7 @@
         const API_URL = '/api/full-stats';
         const AI_API_URL = '/api/ai-analysis';
         const REFRESH_INTERVAL = 2000;
+        let packetCache = [], lastPacketId = -1, lastTotal = 0;
         const AI_REFRESH_INTERVAL = 30000; // 30 seconds
         let currentTab = 'activity';
 
@@ -1128,6 +1162,8 @@
             document.getElementById('connectionCount').textContent = data.top_connections.length;
             document.getElementById('uptime').textContent = formatTime(data.stats.uptime_seconds);
             document.getElementById('alertCount').textContent = data.alerts.length;
+            document.getElementById('errorCount').textContent = data.stats.errors || 0;
+            document.getElementById('errorCard').title = (data.errors || []).slice(-5).map(e => `${e.time} ${e.error} @ ${e.where}\n  ${e.packet}`).join('\n') || 'No decode errors';
 
             // Alerts
             document.getElementById('alertBadge').textContent = data.alerts.length;
@@ -1219,7 +1255,7 @@
                 const width = (talker.total_bytes / maxBytes) * 100;
                 talkersHtml += `
                     <div class="bar">
-                        <div class="bar-label">${talker.name}</div>
+                        <div class="bar-label">${talker.name}${talker.geo ? ` <span style="color:#888;font-size:11px">${talker.geo}</span>` : ''}</div>
                         <div class="bar-fill" style="width: ${width}%">
                             ${formatBytes(talker.total_bytes)} (↑${formatBytes(talker.bytes_sent)} ↓${formatBytes(talker.bytes_received)})
                         </div>
@@ -1235,7 +1271,7 @@
                 devicesHtml += `
                     <div class="device-item">
                         <div class="device-header">
-                            <span class="device-name">${device.name}</span>
+                            <span class="device-name">${device.name}</span>${device.vendor ? ` <span style="color:#888;font-size:11px">[${device.vendor}]</span>` : ''}
                             <span class="device-ip">${device.ip}</span>
                         </div>
                         <div class="device-stats">
@@ -1410,7 +1446,7 @@
         async function fetchStats() {
             try {
                 // Add cache busting with random number
-                const url = `${API_URL}?t=${Date.now()}&r=${Math.random()}`;
+                const url = `${API_URL}?since=${lastPacketId}&t=${Date.now()}`;
                 const response = await fetch(url, {
                     cache: 'no-store',
                     headers: {
@@ -1420,6 +1456,12 @@
                 });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = deepEscape(await response.json());
+                // only new packets are sent: merge them into the local buffer
+                if (data.stats.total_packets < lastTotal) packetCache = [];
+                lastTotal = data.stats.total_packets;
+                packetCache = packetCache.concat(data.packets).slice(-200);
+                if (packetCache.length) lastPacketId = packetCache[packetCache.length - 1].id;
+                data.packets = packetCache.slice();
                 console.log(`[${new Date().toLocaleTimeString()}] Fetched ${data.packets.length} packets, Total: ${data.stats.total_packets}, Devices: ${data.devices.length}`);
 
                 // Flash update indicator
@@ -1483,10 +1525,8 @@
             status.textContent = `analyzing ${file.name} (${formatBytes(file.size)})...`;
             document.getElementById('pcapReport').textContent = 'Analyzing...';
             try {
-                const r = await fetch('/api/pcap/analyze', { method: 'POST', body: fd });
-                const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
-                if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
-                showReport(j);
+                const j = await uploadWithProgress(fd);
+                await followJob(j.id);
             } catch (e) {
                 status.textContent = 'error: ' + e.message;
                 document.getElementById('pcapReport').textContent = 'Analysis failed: ' + e.message;
@@ -1497,14 +1537,105 @@
 
         async function analyzeLive() {
             const status = document.getElementById('pcapStatus');
-            status.textContent = 'exporting live capture...';
+            status.textContent = 'snapshotting live capture...';
             try {
-                const r = await fetch('/api/export.pcap');
-                if (!r.ok) throw new Error(`HTTP ${r.status}`);
-                const blob = await r.blob();
-                await analyzePcap(new File([blob], 'live_capture.pcap'));
+                const r = await fetch('/api/export/report', { method: 'POST' });
+                const j = await r.json();
+                if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+                await followJob(j.id);
             } catch (e) {
                 status.textContent = 'error: ' + e.message;
+            }
+        }
+
+        function setProgress(pct, label) {
+            const bar = document.getElementById('pcapProgress');
+            bar.style.display = pct === null ? 'none' : 'block';
+            if (pct !== null) { bar.firstElementChild.style.width = pct + '%'; bar.lastElementChild.textContent = label; }
+        }
+
+        function uploadWithProgress(fd) {
+            return new Promise((resolve, reject) => {
+                const x = new XMLHttpRequest();
+                x.open('POST', '/api/pcap/analyze');
+                x.upload.onprogress = e => { if (e.lengthComputable) setProgress(Math.round(100 * e.loaded / e.total), `uploading ${Math.round(100 * e.loaded / e.total)}%`); };
+                x.onload = () => {
+                    let j = {};
+                    try { j = JSON.parse(x.responseText); } catch (e) { j = { error: `HTTP ${x.status}` }; }
+                    (x.status >= 200 && x.status < 300 && !j.error) ? resolve(j) : reject(new Error(j.error || `HTTP ${x.status}`));
+                };
+                x.onerror = () => reject(new Error('upload failed'));
+                x.send(fd);
+            });
+        }
+
+        let currentReportId = null;
+        async function followJob(id) {
+            const status = document.getElementById('pcapStatus');
+            while (true) {
+                const r = await fetch(`/api/pcap/jobs/${id}`);
+                const j = await r.json();
+                if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+                if (j.status === 'error') { setProgress(null); throw new Error(j.error); }
+                if (j.status === 'done') break;
+                setProgress(j.progress, `${escapeHtml(j.name)}: ${escapeHtml(j.stage)} (${j.progress}%)`);
+                status.textContent = 'analyzing...';
+                await new Promise(res => setTimeout(res, 700));
+            }
+            setProgress(null);
+            await openReport(id);
+            loadJobs();
+        }
+
+        async function openReport(id) {
+            const r = await fetch(`/api/pcap/preview/${id}`);
+            const j = await r.json();
+            if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
+            currentReportId = id;
+            document.getElementById('pcapAi').style.display = 'none';
+            document.getElementById('pcapAiBtn').style.display = 'inline-block';
+            showReport(j);
+        }
+
+        async function aiReport() {
+            if (!currentReportId) return;
+            const box = document.getElementById('pcapAi');
+            box.style.display = 'block';
+            box.textContent = 'Asking the AI model (credential values are not sent)...';
+            try {
+                const r = await fetch(`/api/pcap/ai/${currentReportId}`, { method: 'POST' });
+                const j = await r.json();
+                box.textContent = j.error ? 'AI: ' + j.error : `AI assessment (${j.model}):\n\n${j.analysis}`;
+            } catch (e) {
+                box.textContent = 'AI request failed: ' + e.message;
+            }
+        }
+
+        async function loadJobs() {
+            try {
+                const r = await fetch('/api/pcap/jobs');
+                const jobs = (await r.json()).filter(j => j.status === 'done').slice(0, 10);
+                document.getElementById('pcapJobs').innerHTML = jobs.length ? 'Recent reports: ' + jobs.map(j =>
+                    `<a onclick="openReport('${escapeHtml(j.id)}')" title="${escapeHtml(j.created)}">${escapeHtml(j.name)} (${formatBytes(j.size)})</a>`).join('') : '';
+            } catch (e) { /* ignore */ }
+        }
+
+        async function loadHistory() {
+            const type = document.getElementById('histType').value;
+            const q = document.getElementById('histQuery').value.trim();
+            const st = document.getElementById('histStatus');
+            try {
+                const r = await fetch(`/api/history?type=${encodeURIComponent(type)}&q=${encodeURIComponent(q)}&limit=500`);
+                const rows = await r.json();
+                if (!r.ok) throw new Error(rows.error || `HTTP ${r.status}`);
+                st.textContent = `${rows.length} rows`;
+                if (!rows.length) { document.getElementById('histContainer').innerHTML = '<p>No entries</p>'; return; }
+                const cols = Object.keys(rows[0]);
+                document.getElementById('histContainer').innerHTML = '<table class="hist-table"><tr>' +
+                    cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>' +
+                    rows.map(row => '<tr>' + cols.map(c => `<td>${escapeHtml(row[c] ?? '')}</td>`).join('') + '</tr>').join('') + '</table>';
+            } catch (e) {
+                st.textContent = 'error: ' + e.message;
             }
         }
 
@@ -1538,6 +1669,7 @@
         console.log('Starting packet monitor dashboard...');
         fetchStats();
         fetchAIAnalysis();
+        loadJobs();
 
         // Refresh every 2 seconds
         setInterval(fetchStats, REFRESH_INTERVAL);

@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "advanced-packet-monitor"
+version = "2.0.0"
+description = "Live network monitor with a web dashboard, AI analysis and a raw-text PCAP analyzer"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["scapy>=2.6.1,<3", "flask>=3.0,<4", "requests>=2.31"]
+
+[project.optional-dependencies]
+extras = ["maxminddb>=2.5", "brotli>=1.0"]
+dev = ["pytest>=7", "pyflakes>=3"]
+
+[project.scripts]
+netmon = "netmon.cli:main"
+pcap-analyzer = "netmon.pcap_analyzer:main"
+netmon-intel = "netmon.enrich:_cli"
+
+[tool.setuptools]
+packages = ["netmon"]
+
+[tool.setuptools.package-data]
+netmon = ["templates/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
