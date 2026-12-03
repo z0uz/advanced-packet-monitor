@@ -5,6 +5,7 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         python: ["3.10", "3.12", "3.13"]
@@ -14,7 +15,11 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: System tools
-        run: sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y tshark tcpdump
+        timeout-minutes: 8
+        run: |
+          sudo rm -f /var/lib/man-db/auto-update   # skip the slow man-db rebuild
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends tshark tcpdump
       - name: Install
         run: pip install -r requirements-dev.txt
       - name: Lint
