@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.log
+
+# Captures and reports can contain real traffic, credentials and personal data - never commit them
+*.pcap
+*.pcapng
+*.cap
+*_report.txt
+reports/
+extracted/
+network_monitor_backup_*.tgz
+!samples/demo.pcap

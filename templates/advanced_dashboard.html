@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Network Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000000;
+            color: #00ff00;
+            padding: 15px;
+            min-height: 100vh;
+            font-size: 13px;
+        }
+
+        .container {
+            max-width: 2000px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: #0a0a0a;
+            padding: 15px 20px;
+            border: 2px solid #00ff00;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
+        }
+
+        h1 {
+            color: #00ff00;
+            font-size: 24px;
+            text-shadow: 0 0 10px #00ff00;
+            margin-bottom: 5px;
+        }
+
+        .subtitle {
+            color: #00aa00;
+            font-size: 12px;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .left-sidebar {
+            position: sticky;
+            top: 15px;
+            height: fit-content;
+            max-height: calc(100vh - 30px);
+            overflow-y: auto;
+        }
+
+        .right-content {
+            min-width: 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .stat-card {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #00aa00;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #00ff00;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 5px #00ff00;
+        }
+
+        .section {
+            background: #0a0a0a;
+            border: 1px solid #00ff00;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .section-title {
+            color: #ffff00;
+            font-weight: bold;
+            margin-bottom: 10px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #004400;
+            text-transform: uppercase;
+        }
+
+        .device-item,
+        .connection-item,
+        .packet-item {
+            background: #000000;
+            border: 1px solid #004400;
+            padding: 10px;
+            margin-bottom: 8px;
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .device-name {
+            color: #00ffff;
+            font-weight: bold;
+        }
+
+        .device-ip {
+            color: #ffffff;
+        }
+
+        .device-stats {
+            font-size: 11px;
+            color: #00aa00;
+        }
+
+        .bar-chart {
+            margin: 10px 0;
+        }
+
+        .bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .bar-label {
+            width: 150px;
+            color: #00ff00;
+            font-size: 11px;
+        }
+
+        .bar-fill {
+            height: 18px;
+            background: linear-gradient(90deg, #00ff00 0%, #00aa00 100%);
+            display: flex;
+            align-items: center;
+            padding: 0 8px;
+            color: #000000;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .alert {
+            background: #1a0000;
+            border: 1px solid #ff0000;
+            padding: 8px;
+            margin-bottom: 8px;
+            color: #ff0000;
+            font-size: 11px;
+            word-wrap: break-word;
+        }
+
+        .alert-high {
+            border-color: #ff0000;
+            color: #ff0000;
+            background: #1a0000;
+        }
+
+        .alert-medium {
+            border-color: #ff9900;
+            color: #ff9900;
+            background: #1a0a00;
+        }
+
+        .alert-low {
+            border-color: #ffff00;
+            color: #ffff00;
+            background: #1a1a00;
+        }
+
+        .alert-time {
+            color: #888888;
+            font-size: 10px;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .alert-type {
+            font-weight: bold;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .alerts-section {
+            background: #0a0a0a;
+            border: 1px solid #ff0000;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+
+        .alerts-section .section-title {
+            color: #ff0000;
+            border-bottom-color: #440000;
+        }
+
+        .alert-count-badge {
+            background: #ff0000;
+            color: #000000;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+
+        /* Activity Stream Styles - FULL DETAILS display */
+        .activity-item-full {
+            background: linear-gradient(90deg, #0a0a0a 0%, #000000 100%);
+            border-left: 4px solid #004400;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            font-size: 11px;
+            transition: background 0.2s;
+        }
+
+        .activity-item-full:hover {
+            background: linear-gradient(90deg, #151515 0%, #0a0a0a 100%);
+        }
+
+        .activity-main-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .activity-details-row {
+            margin-top: 4px;
+            padding-left: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 10px;
+        }
+
+        .activity-url {
+            color: #ffcc00;
+            font-family: monospace;
+            font-size: 10px;
+            word-break: break-all;
+            width: 100%;
+            padding: 3px 6px;
+            background: #111;
+            border-radius: 3px;
+            margin-bottom: 4px;
+        }
+
+        .activity-path {
+            color: #ff9900;
+            font-family: monospace;
+        }
+
+        .activity-method {
+            color: #ff00ff;
+            font-weight: bold;
+        }
+
+        .activity-ua {
+            color: #888;
+        }
+
+        .activity-dst {
+            color: #666;
+            font-family: monospace;
+        }
+
+        .activity-bytes {
+            color: #444;
+            font-size: 9px;
+        }
+
+        .activity-proto {
+            color: #666;
+            font-size: 9px;
+            padding: 1px 4px;
+            background: #111;
+            border-radius: 2px;
+        }
+
+        .activity-source {
+            color: #555;
+            font-size: 8px;
+        }
+
+        .activity-icon {
+            font-size: 18px;
+            min-width: 24px;
+            text-align: center;
+        }
+
+        .activity-time {
+            color: #666;
+            font-size: 10px;
+            min-width: 70px;
+            font-family: monospace;
+        }
+
+        .activity-device {
+            color: #00ffff;
+            font-weight: bold;
+            max-width: 150px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .activity-action {
+            color: #aaaaaa;
+        }
+
+        .activity-service {
+            color: #00ff00;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
+            max-width: 250px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .activity-cat {
+            font-size: 8px;
+            padding: 2px 5px;
+            border-radius: 3px;
+            background: #0a0a0a;
+            border: 1px solid #333;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .cat-social { color: #ff00ff; border-color: #440044; }
+        .cat-streaming { color: #ff9900; border-color: #442200; }
+        .cat-messaging { color: #00ff00; border-color: #004400; }
+        .cat-gaming { color: #ff0000; border-color: #440000; }
+        .cat-tech { color: #00ffff; border-color: #004444; }
+        .cat-email { color: #ffff00; border-color: #444400; }
+        .cat-shopping { color: #ff6600; border-color: #442200; }
+        .cat-finance { color: #00ff99; border-color: #004422; }
+        .cat-crypto { color: #f7931a; border-color: #442200; }
+        .cat-banking { color: #00cc66; border-color: #004422; }
+        .cat-news { color: #6699ff; border-color: #223344; }
+        .cat-cloud { color: #66ccff; border-color: #224444; }
+        .cat-dev { color: #9966ff; border-color: #332244; }
+        .cat-ai { color: #ff66cc; border-color: #442244; }
+        .cat-education { color: #66ff99; border-color: #224422; }
+        .cat-adult { color: #ff3366; border-color: #441122; }
+        .cat-vpn { color: #33cccc; border-color: #114444; }
+        .cat-privacy { color: #9999ff; border-color: #333344; }
+        .cat-food { color: #ff9966; border-color: #443322; }
+        .cat-travel { color: #66cccc; border-color: #224444; }
+        .cat-dating { color: #ff6699; border-color: #442233; }
+        .cat-health { color: #66ff66; border-color: #224422; }
+        .cat-iot { color: #cc99ff; border-color: #443355; }
+        .cat-navigation { color: #99ccff; border-color: #334455; }
+        .cat-productivity { color: #ccff66; border-color: #444422; }
+        .cat-remote { color: #ff99cc; border-color: #443344; }
+        .cat-filetransfer { color: #99ff99; border-color: #224422; }
+        .cat-fileshare { color: #99ffcc; border-color: #224433; }
+        .cat-database { color: #cc66ff; border-color: #442255; }
+        .cat-voip { color: #66ffcc; border-color: #224433; }
+        .cat-system { color: #999999; border-color: #333333; }
+        .cat-web { color: #00ccff; border-color: #004455; }
+        .cat-infrastructure { color: #cccccc; border-color: #444444; }
+
+        /* Clickable Packet Styles */
+        .packet-item-clickable {
+            background: #0a0a0a;
+            border: 1px solid #222;
+            border-left: 3px solid #444;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .packet-item-clickable:hover {
+            background: #111;
+            border-left-color: #00ff00;
+        }
+
+        .packet-header {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .pkt-id { color: #ffff00; font-weight: bold; }
+        .pkt-time { color: #666; font-size: 10px; font-family: monospace; }
+        .pkt-proto { 
+            padding: 2px 6px; 
+            border: 1px solid; 
+            border-radius: 3px; 
+            font-size: 10px; 
+            font-weight: bold;
+        }
+        .pkt-dir { font-size: 10px; }
+        .pkt-size { color: #888; font-size: 10px; }
+
+        .packet-route {
+            font-size: 11px;
+            color: #aaa;
+            margin-top: 4px;
+            font-family: monospace;
+        }
+
+        .pkt-content-type { color: #666; margin-left: 10px; }
+
+        .packet-details {
+            margin-top: 10px;
+            padding: 10px;
+            background: #050505;
+            border: 1px solid #333;
+            border-radius: 4px;
+        }
+
+        .pkt-service { color: #00ff00; margin-bottom: 5px; }
+        .pkt-sni { color: #00ffff; margin-bottom: 5px; }
+        .pkt-dns { color: #ffff00; margin-bottom: 5px; }
+        .pkt-note { color: #ff6600; margin-bottom: 5px; font-style: italic; }
+        .pkt-http { color: #ff00ff; margin-bottom: 5px; }
+        .pkt-ua { color: #888; font-size: 10px; margin-bottom: 5px; }
+
+        .pkt-meta {
+            margin-top: 10px;
+            padding: 8px;
+            background: #0a0a0a;
+            border-radius: 3px;
+            font-size: 10px;
+            color: #666;
+        }
+
+        .pkt-meta div { margin-bottom: 3px; }
+
+        .pkt-payload-label {
+            margin-top: 10px;
+            color: #00ff00;
+            font-weight: bold;
+        }
+
+        .pkt-payload-text {
+            margin-top: 5px;
+            padding: 8px;
+            background: #000;
+            border: 1px solid #222;
+            font-family: monospace;
+            font-size: 11px;
+            color: #00ff00;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .pkt-no-payload {
+            color: #666;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .pkt-open-hint {
+            color: #666;
+            font-size: 9px;
+            margin-left: auto;
+        }
+
+        .packet-item-clickable:hover .pkt-open-hint {
+            color: #00ff00;
+        }
+
+        .packet-preview {
+            margin-top: 5px;
+            padding: 5px 8px;
+            background: #050505;
+            border-radius: 3px;
+            font-size: 10px;
+        }
+
+        .protocol-tcp {
+            color: #ff00ff;
+        }
+
+        .protocol-udp {
+            color: #00ffff;
+        }
+
+        .protocol-dns {
+            color: #ffff00;
+        }
+
+        .protocol-http {
+            color: #00ff00;
+        }
+
+        .protocol-https {
+            color: #ff9900;
+        }
+
+        .protocol-icmp {
+            color: #ff0000;
+        }
+
+        .direction-incoming {
+            color: #00ffff;
+        }
+
+        .direction-outgoing {
+            color: #ff9900;
+        }
+
+        .direction-forwarded {
+            color: #888888;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+        }
+
+        th {
+            background: #004400;
+            color: #00ff00;
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #00ff00;
+        }
+
+        td {
+            padding: 6px 8px;
+            border: 1px solid #004400;
+            color: #00ff00;
+        }
+
+        tr:hover {
+            background: #001100;
+        }
+
+        .hex-dump {
+            background: #000000;
+            padding: 8px;
+            border: 1px solid #004400;
+            max-height: 200px;
+            overflow-y: auto;
+            font-size: 10px;
+            margin-top: 5px;
+        }
+
+        .hex-line {
+            display: flex;
+            gap: 15px;
+        }
+
+        .hex-offset {
+            color: #888888;
+            width: 40px;
+        }
+
+        .hex-bytes {
+            color: #00ffff;
+            flex: 1;
+        }
+
+        .hex-ascii {
+            color: #00ff00;
+            width: 150px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .tab {
+            padding: 8px 15px;
+            background: #0a0a0a;
+            border: 1px solid #004400;
+            color: #00aa00;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            border-color: #00ff00;
+            color: #00ff00;
+            background: #001100;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .pcap-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
+        .pcap-controls input[type=text], .pcap-controls input[type=file] {
+            background: #0a0a0a; border: 1px solid #004400; color: #00ff00; padding: 6px; font-family: inherit;
+        }
+        .pcap-controls label { color: #00aa00; font-size: 12px; }
+        .pcap-btn {
+            background: #001100; border: 1px solid #00ff00; color: #00ff00; padding: 6px 14px;
+            cursor: pointer; font-family: inherit; text-decoration: none; font-size: 12px;
+        }
+        .pcap-btn:disabled { opacity: 0.4; cursor: default; }
+        .pcap-drop { border: 1px dashed #004400; padding: 14px; text-align: center; color: #00aa00; margin-bottom: 10px; }
+        .pcap-drop.over { border-color: #00ff00; background: #001100; }
+        #pcapReport {
+            background: #000; border: 1px solid #004400; color: #00ff00; padding: 10px; white-space: pre;
+            overflow: auto; max-height: 75vh; font-size: 12px; line-height: 1.35; margin: 0;
+        }
+        #pcapReport mark { background: #ffff00; color: #000; }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0a0a;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #00ff00;
+        }
+
+        .blink {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            50% {
+                opacity: 1;
+            }
+
+            51%,
+            100% {
+                opacity: 0;
+            }
+        }
+
+        .last-update {
+            text-align: right;
+            color: #00aa00;
+            font-size: 11px;
+            margin-top: 15px;
+        }
+
+        .ai-corner {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            background: #0a0a0a;
+            border: 2px solid #00ffff;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+            z-index: 1000;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .ai-corner.minimized {
+            height: 50px;
+            overflow: hidden;
+        }
+
+        .ai-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #004444;
+            cursor: pointer;
+        }
+
+        .ai-title {
+            color: #00ffff;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .ai-toggle {
+            color: #00ffff;
+            cursor: pointer;
+            font-size: 18px;
+        }
+
+        .ai-content {
+            font-size: 11px;
+        }
+
+        .ai-summary {
+            color: #00ff00;
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .ai-section {
+            margin-bottom: 8px;
+        }
+
+        .ai-section-title {
+            color: #ffff00;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .ai-item {
+            color: #00aa00;
+            padding: 3px 0;
+            padding-left: 10px;
+        }
+
+        .ai-threat {
+            color: #ff0000;
+        }
+
+        .ai-insight {
+            color: #00ff00;
+        }
+
+        .ai-status {
+            color: #888888;
+            font-size: 10px;
+            text-align: right;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>▓▓▓ ADVANCED NETWORK MONITOR ▓▓▓</h1>
+            <p class="subtitle">
+                &gt; Complete network analysis and deep packet inspection <span class="blink">_</span>
+                <span id="captureStatus" style="float: right; color: #00ff00; font-weight: bold;">
+                    ● LIVE CAPTURE ACTIVE
+                </span>
+                <span id="updateIndicator" style="float: right; margin-right: 20px; color: #00ff00; font-size: 10px;">
+                    ⟳ Updating...
+                </span>
+            </p>
+        </header>
+
+        <!-- Statistics Grid -->
+        <div class="grid">
+            <div class="stat-card">
+                <div class="stat-label">TOTAL PACKETS</div>
+                <div class="stat-value" id="totalPackets">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">TOTAL BYTES</div>
+                <div class="stat-value" id="totalBytes">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">PACKETS/SEC</div>
+                <div class="stat-value" id="packetsPerSec">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">BANDWIDTH</div>
+                <div class="stat-value" id="bandwidth">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">DEVICES</div>
+                <div class="stat-value" id="deviceCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">CONNECTIONS</div>
+                <div class="stat-value" id="connectionCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">UPTIME</div>
+                <div class="stat-value" id="uptime">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ALERTS</div>
+                <div class="stat-value" id="alertCount">0</div>
+            </div>
+        </div>
+
+        <!-- Main Layout: Left Sidebar + Right Content -->
+        <div class="main-layout">
+            <!-- LEFT SIDEBAR: Security Alerts -->
+            <div class="left-sidebar">
+                <div class="alerts-section">
+                    <div class="section-title">
+                        ⚠ SECURITY ALERTS
+                        <span class="alert-count-badge" id="alertBadge">0</span>
+                    </div>
+                    <div id="alertsContainer">
+                        <div style="color: #888888; font-size: 11px; text-align: center; padding: 20px;">
+                            No alerts yet...
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT CONTENT: Main Dashboard -->
+            <div class="right-content">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" onclick="showTab('activity')">ACTIVITY</div>
+                    <div class="tab" onclick="showTab('devices')">DEVICES</div>
+                    <div class="tab" onclick="showTab('connections')">CONNECTIONS</div>
+                    <div class="tab" onclick="showTab('protocols')">PROTOCOLS</div>
+                    <div class="tab" onclick="showTab('packets')">PACKETS</div>
+                    <div class="tab" onclick="showTab('sites')">SITES</div>
+                    <div class="tab" onclick="showTab('dns')">DNS</div>
+                    <div class="tab" onclick="showTab('http')">HTTP</div>
+                    <div class="tab" onclick="showTab('pcap')">PCAP ANALYSIS</div>
+                </div>
+
+                <!-- Activity Stream Tab (Default) -->
+                <div id="activity-tab" class="tab-content active">
+                    <div class="section">
+                        <div class="section-title">▓ LIVE ACTIVITY STREAM - What Everyone Is Doing Right Now</div>
+                        <p style="color: #666; font-size: 10px; margin-bottom: 10px;">Real-time human-readable activity feed showing what each device is doing: browsing, streaming, messaging, gaming, etc.</p>
+                        <div id="activityStreamContainer" style="max-height: 600px; overflow-y: auto;">
+                            <div style="color: #666; text-align: center; padding: 20px;">Waiting for activity... Activities will appear as devices access services.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Devices Tab -->
+                <div id="devices-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ TOP TALKERS (BY BANDWIDTH)</div>
+                        <div id="topTalkersContainer"></div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">▓ ALL DEVICES</div>
+                        <div id="devicesContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Connections Tab -->
+                <div id="connections-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ TOP CONNECTIONS</div>
+                        <div id="connectionsContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Protocols Tab -->
+                <div id="protocols-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ PROTOCOL DISTRIBUTION</div>
+                        <div id="protocolsChart"></div>
+                    </div>
+
+                    <div class="section">
+                        <div class="section-title">▓ TOP PORTS</div>
+                        <div id="portsChart"></div>
+                    </div>
+                </div>
+
+                <!-- Packets Tab -->
+                <div id="packets-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ RECENT PACKETS</div>
+                        <div id="packetsContainer"></div>
+                    </div>
+                </div>
+
+                <!-- Sites Tab -->
+                <div id="sites-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ VISITED SITES (DNS & SNI)</div>
+                        <div id="visitedSitesContainer"></div>
+                    </div>
+                </div>
+
+                <!-- DNS Tab -->
+                <div id="dns-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ DNS QUERIES BY DEVICE</div>
+                        <div id="dnsContainer"></div>
+                    </div>
+                </div>
+
+                <!-- PCAP Tab -->
+                <div id="pcap-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ PCAP ANALYSIS - EVERYTHING AS RAW TEXT</div>
+                        <div class="pcap-drop" id="pcapDrop">Drop a .pcap / .pcapng file here or choose one below</div>
+                        <div class="pcap-controls">
+                            <input type="file" id="pcapFile" accept=".pcap,.pcapng,.cap,.dmp">
+                            <label><input type="checkbox" id="pcapSkipPackets"> skip per-packet decode (faster)</label>
+                            <label><input type="checkbox" id="pcapNoHex"> no hex in packets</label>
+                            <input type="text" id="pcapBpf" placeholder="BPF filter e.g. tcp port 80" size="24">
+                            <input type="text" id="pcapDfilter" placeholder="Wireshark display filter" size="24">
+                            <button class="pcap-btn" id="pcapAnalyzeBtn" onclick="analyzePcap()">ANALYZE</button>
+                        </div>
+                        <div class="pcap-controls">
+                            <a class="pcap-btn" href="/api/export.pcap">EXPORT LIVE CAPTURE (.pcap)</a>
+                            <button class="pcap-btn" onclick="analyzeLive()">ANALYZE LIVE CAPTURE</button>
+                            <a class="pcap-btn" id="pcapDownload" style="display:none">DOWNLOAD REPORT (.txt)</a>
+                            <a class="pcap-btn" id="pcapOpenRaw" target="_blank" style="display:none">OPEN RAW TEXT</a>
+                            <input type="text" id="pcapSearch" placeholder="find in report..." size="24" onkeydown="if(event.key==='Enter')searchReport()">
+                            <button class="pcap-btn" onclick="searchReport()">FIND</button>
+                            <span id="pcapStatus" style="color:#ffff00;font-size:12px;"></span>
+                        </div>
+                        <pre id="pcapReport">No capture analyzed yet.</pre>
+                    </div>
+                </div>
+
+                <!-- HTTP Tab -->
+                <div id="http-tab" class="tab-content">
+                    <div class="section">
+                        <div class="section-title">▓ HTTP REQUESTS</div>
+                        <div id="httpContainer"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="last-update">
+            &gt; Last update: <span id="lastUpdate">-</span>
+        </div>
+
+        <!-- AI Analysis Corner -->
+        <div class="ai-corner" id="aiCorner">
+            <div class="ai-header" onclick="toggleAI()">
+                <div class="ai-title">🤖 AI ANALYSIS</div>
+                <div class="ai-toggle" id="aiToggle">−</div>
+            </div>
+            <div class="ai-content" id="aiContent">
+                <div class="ai-summary" id="aiSummary">Initializing AI analysis...</div>
+                <div class="ai-section" id="aiThreats" style="display:none;">
+                    <div class="ai-section-title">⚠ THREATS</div>
+                    <div id="aiThreatsList"></div>
+                </div>
+                <div class="ai-section" id="aiInsights" style="display:none;">
+                    <div class="ai-section-title">💡 INSIGHTS</div>
+                    <div id="aiInsightsList"></div>
+                </div>
+                <div class="ai-status" id="aiStatus">Last updated: Never</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/full-stats';
+        const AI_API_URL = '/api/ai-analysis';
+        const REFRESH_INTERVAL = 2000;
+        const AI_REFRESH_INTERVAL = 30000; // 30 seconds
+        let currentTab = 'activity';
+
+        // Everything shown in the dashboard comes from sniffed packets, so escape it before using innerHTML
+        function escapeHtml(v) {
+            return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
+        }
+        function deepEscape(v) {
+            if (typeof v === 'string') return escapeHtml(v);
+            if (Array.isArray(v)) return v.map(deepEscape);
+            if (v && typeof v === 'object') {
+                const o = {};
+                for (const k of Object.keys(v)) o[escapeHtml(k)] = deepEscape(v[k]);
+                return o;
+            }
+            return v;
+        }
+
+        // Toggle packet details visibility
+        function togglePacketDetails(pktId) {
+            const details = document.getElementById(pktId);
+            if (details) {
+                details.style.display = details.style.display === 'none' ? 'block' : 'none';
+            }
+        }
+
+        function toggleAI() {
+            const corner = document.getElementById('aiCorner');
+            const toggle = document.getElementById('aiToggle');
+            corner.classList.toggle('minimized');
+            toggle.textContent = corner.classList.contains('minimized') ? '+' : '−';
+        }
+
+        async function fetchAIAnalysis() {
+            try {
+                const response = await fetch(AI_API_URL, {
+                    cache: 'no-store'
+                });
+                if (!response.ok) return;
+
+                const data = await response.json();
+
+                // Update summary
+                document.getElementById('aiSummary').textContent = data.summary;
+
+                // Update threats
+                if (data.threats && data.threats.length > 0) {
+                    document.getElementById('aiThreats').style.display = 'block';
+                    let threatsHtml = '';
+                    data.threats.forEach(threat => {
+                        threatsHtml += `<div class="ai-item ai-threat">• ${escapeHtml(threat)}</div>`;
+                    });
+                    document.getElementById('aiThreatsList').innerHTML = threatsHtml;
+                } else {
+                    document.getElementById('aiThreats').style.display = 'none';
+                }
+
+                // Update insights
+                if (data.insights && data.insights.length > 0) {
+                    document.getElementById('aiInsights').style.display = 'block';
+                    let insightsHtml = '';
+                    data.insights.forEach(insight => {
+                        insightsHtml += `<div class="ai-item ai-insight">• ${escapeHtml(insight)}</div>`;
+                    });
+                    document.getElementById('aiInsightsList').innerHTML = insightsHtml;
+                } else {
+                    document.getElementById('aiInsights').style.display = 'none';
+                }
+
+                // Update status
+                if (data.last_update) {
+                    const updateTime = new Date(data.last_update).toLocaleTimeString();
+                    document.getElementById('aiStatus').textContent = `Last updated: ${updateTime}`;
+                }
+            } catch (error) {
+                console.error('AI analysis error:', error);
+            }
+        }
+
+        function showTab(tabName) {
+            currentTab = tabName;
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => {
+                if ((tab.getAttribute('onclick') || '').includes(`'${tabName}'`)) tab.classList.add('active');
+            });
+            document.getElementById(tabName + '-tab').classList.add('active');
+        }
+
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            return h > 0 ? `${h}h ${m}m ${s}s` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+        }
+
+        function getCategoryColor(cat) {
+            const colors = {
+                'Social': '#ff00ff',
+                'Streaming': '#ff9900',
+                'Messaging': '#00ff00',
+                'Gaming': '#ff0000',
+                'Tech': '#00ffff',
+                'Email': '#ffff00',
+                'Shopping': '#ff6600',
+                'Finance': '#00ff99',
+                'Crypto': '#f7931a',
+                'Banking': '#00cc66',
+                'News': '#6699ff',
+                'Cloud': '#66ccff',
+                'Dev': '#9966ff',
+                'AI': '#ff66cc',
+                'Education': '#66ff99',
+                'Adult': '#ff3366',
+                'VPN': '#33cccc',
+                'Privacy': '#9999ff',
+                'Food': '#ff9966',
+                'Travel': '#66cccc',
+                'Dating': '#ff6699',
+                'Health': '#66ff66',
+                'IoT': '#cc99ff',
+                'Navigation': '#99ccff',
+                'Productivity': '#ccff66',
+                'Remote': '#ff99cc',
+                'FileTransfer': '#99ff99',
+                'FileShare': '#99ffcc',
+                'Database': '#cc66ff',
+                'VoIP': '#66ffcc',
+                'System': '#999999',
+                'Web': '#00ccff',
+                'Infrastructure': '#cccccc'
+            };
+            return colors[cat] || '#888888';
+        }
+
+        function updateDashboard(data) {
+            // Update stats
+            document.getElementById('totalPackets').textContent = data.stats.total_packets.toLocaleString();
+            document.getElementById('totalBytes').textContent = formatBytes(data.stats.total_bytes);
+            document.getElementById('packetsPerSec').textContent = Math.round(data.stats.packets_per_second);
+            document.getElementById('bandwidth').textContent = formatBytes(data.stats.bytes_per_second) + '/s';
+            document.getElementById('deviceCount').textContent = data.devices.length;
+            document.getElementById('connectionCount').textContent = data.top_connections.length;
+            document.getElementById('uptime').textContent = formatTime(data.stats.uptime_seconds);
+            document.getElementById('alertCount').textContent = data.alerts.length;
+
+            // Alerts
+            document.getElementById('alertBadge').textContent = data.alerts.length;
+
+            if (data.alerts.length > 0) {
+                let alertsHtml = '';
+                data.alerts.reverse().forEach(alert => {
+                    alertsHtml += `
+                        <div class="alert alert-${alert.severity}">
+                            <span class="alert-time">[${new Date(alert.timestamp).toLocaleTimeString()}]</span>
+                            <span class="alert-type">${alert.type}</span>
+                            <div>${alert.message}</div>
+                        </div>
+                    `;
+                });
+                document.getElementById('alertsContainer').innerHTML = alertsHtml;
+            } else {
+                document.getElementById('alertsContainer').innerHTML = `
+                    <div style="color: #888888; font-size: 11px; text-align: center; padding: 20px;">
+                        No alerts yet...
+                    </div>
+                `;
+            }
+
+            // Activity Stream - FULL DETAILS display
+            if (data.activity_stream && data.activity_stream.length > 0) {
+                let activityHtml = '';
+                // Show most recent first
+                [...data.activity_stream].reverse().forEach(act => {
+                    const catClass = act.category ? 'cat-' + act.category.toLowerCase() : '';
+                    const icon = act.icon || '🌐';
+                    const source = act.source || 'NET';
+                    const protocol = act.protocol || 'TCP';
+                    
+                    // Build detailed info line
+                    let detailsHtml = '';
+                    if (act.full_url) {
+                        detailsHtml += `<div class="activity-url">🔗 ${act.full_url}</div>`;
+                    }
+                    if (act.path && act.path !== '/') {
+                        detailsHtml += `<span class="activity-path">📄 Path: ${act.path}</span>`;
+                    }
+                    if (act.method) {
+                        detailsHtml += `<span class="activity-method">[${act.method}]</span>`;
+                    }
+                    if (act.user_agent && act.user_agent !== 'Unknown' && act.user_agent !== 'unknown') {
+                        // Shorten user agent
+                        let ua = act.user_agent;
+                        if (ua.includes('iPhone')) ua = '📱 iPhone';
+                        else if (ua.includes('Android')) ua = '📱 Android';
+                        else if (ua.includes('Windows')) ua = '💻 Windows';
+                        else if (ua.includes('Mac')) ua = '🍎 Mac';
+                        else if (ua.includes('Linux')) ua = '🐧 Linux';
+                        else if (ua.length > 30) ua = ua.substring(0, 30) + '...';
+                        detailsHtml += `<span class="activity-ua">👤 ${ua}</span>`;
+                    }
+                    if (act.dst_ip) {
+                        detailsHtml += `<span class="activity-dst">→ ${act.dst_ip}</span>`;
+                    }
+                    if (act.bytes) {
+                        detailsHtml += `<span class="activity-bytes">${act.bytes}B</span>`;
+                    }
+                    
+                    activityHtml += `
+                        <div class="activity-item-full" style="border-left-color: ${getCategoryColor(act.category)}">
+                            <div class="activity-main-row">
+                                <span class="activity-icon">${icon}</span>
+                                <span class="activity-time">[${new Date(act.timestamp).toLocaleTimeString()}]</span>
+                                <span class="activity-device">${act.device}</span>
+                                <span class="activity-action">is ${act.action}</span>
+                                <span class="activity-service">${act.service}</span>
+                                <span class="activity-cat ${catClass}">${act.category || 'WEB'}</span>
+                                <span class="activity-proto">${protocol}</span>
+                                <span class="activity-source">[${source}]</span>
+                            </div>
+                            <div class="activity-details-row">
+                                ${detailsHtml}
+                            </div>
+                        </div>
+                    `;
+                });
+                document.getElementById('activityStreamContainer').innerHTML = activityHtml;
+            }
+
+            // Top Talkers
+            let talkersHtml = '<div class="bar-chart">';
+            const maxBytes = data.top_talkers[0]?.total_bytes || 1;
+            data.top_talkers.slice(0, 10).forEach(talker => {
+                const width = (talker.total_bytes / maxBytes) * 100;
+                talkersHtml += `
+                    <div class="bar">
+                        <div class="bar-label">${talker.name}</div>
+                        <div class="bar-fill" style="width: ${width}%">
+                            ${formatBytes(talker.total_bytes)} (↑${formatBytes(talker.bytes_sent)} ↓${formatBytes(talker.bytes_received)})
+                        </div>
+                    </div>
+                `;
+            });
+            talkersHtml += '</div>';
+            document.getElementById('topTalkersContainer').innerHTML = talkersHtml;
+
+            // All Devices
+            let devicesHtml = '';
+            data.devices.forEach(device => {
+                devicesHtml += `
+                    <div class="device-item">
+                        <div class="device-header">
+                            <span class="device-name">${device.name}</span>
+                            <span class="device-ip">${device.ip}</span>
+                        </div>
+                        <div class="device-stats">
+                            MAC: ${device.mac} | 
+                            Status: <span style="color: ${device.status === 'online' ? '#00ff00' : '#888'};">${device.status || 'unknown'}</span> 
+                            (${device.discovery_method === 'arp_scan' ? 'Active Scan' : 'Passive'}) |
+                            Sent: ${device.packets_sent} pkts (${formatBytes(device.bytes_sent)}) | 
+                            Received: ${device.packets_received} pkts (${formatBytes(device.bytes_received)})
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('devicesContainer').innerHTML = devicesHtml || '<p>No devices detected</p>';
+
+            // Visited Sites
+            if (data.visited_sites) {
+                let sitesHtml = '<table style="width:100%"><tr><th>DOMAIN</th><th>TYPE</th><th>DEVICES</th><th>HITS</th><th>LAST SEEN</th></tr>';
+                data.visited_sites.forEach(site => {
+                    sitesHtml += `
+                        <tr>
+                            <td style="color: #00ffff;">${site.domain}</td>
+                            <td style="color: ${site.type === 'HTTPS' ? '#ff9900' : '#ffff00'};">${site.type}</td>
+                            <td>${site.device_count}</td>
+                            <td>${site.count}</td>
+                            <td>${new Date(site.last_seen).toLocaleTimeString()}</td>
+                        </tr>
+                    `;
+                });
+                sitesHtml += '</table>';
+                document.getElementById('visitedSitesContainer').innerHTML = sitesHtml;
+            }
+
+            // Connections
+            let connectionsHtml = '';
+            data.top_connections.forEach(conn => {
+                connectionsHtml += `
+                    <div class="connection-item">
+                        <div><span class="direction-outgoing">${conn.src}</span> → <span class="direction-incoming">${conn.dst}</span></div>
+                        <div style="font-size: 11px; color: #00aa00;">
+                            ${formatBytes(conn.bytes)} | ${conn.packets} packets | 
+                            Protocols: ${conn.protocols.join(', ')} | 
+                            Ports: ${conn.ports.slice(0, 5).join(', ')}
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('connectionsContainer').innerHTML = connectionsHtml || '<p>No connections</p>';
+
+            // Protocols
+            let protocolsHtml = '<div class="bar-chart">';
+            const maxProto = data.protocols[0]?.count || 1;
+            data.protocols.forEach(proto => {
+                const width = (proto.count / maxProto) * 100;
+                protocolsHtml += `
+                    <div class="bar">
+                        <div class="bar-label protocol-${proto.name.toLowerCase()}">${proto.name}</div>
+                        <div class="bar-fill" style="width: ${width}%">${proto.count.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+            protocolsHtml += '</div>';
+            document.getElementById('protocolsChart').innerHTML = protocolsHtml;
+
+            // Ports
+            let portsHtml = '<div class="bar-chart">';
+            const maxPort = data.top_ports[0]?.count || 1;
+            data.top_ports.slice(0, 15).forEach(port => {
+                const width = (port.count / maxPort) * 100;
+                portsHtml += `
+                    <div class="bar">
+                        <div class="bar-label">Port ${port.port}</div>
+                        <div class="bar-fill" style="width: ${width}%">${port.count.toLocaleString()}</div>
+                    </div>
+                `;
+            });
+            portsHtml += '</div>';
+            document.getElementById('portsChart').innerHTML = portsHtml;
+
+            // Packets - Clickable with full details
+            let packetsHtml = '';
+            data.packets.reverse().slice(0, 100).forEach(pkt => {
+                const pktId = `pkt-${pkt.id}`;
+                const service = pkt.details?.service || '';
+                const note = pkt.details?.note || '';
+                const sni = pkt.details?.sni || '';
+                const query = pkt.details?.query || '';
+                
+                // Build extra info section
+                let extraInfo = '';
+                if (service) extraInfo += `<div class="pkt-service">🔧 Service: <strong>${service}</strong></div>`;
+                if (sni) extraInfo += `<div class="pkt-sni">🌐 SNI/Domain: <strong>${sni}</strong></div>`;
+                if (query) extraInfo += `<div class="pkt-dns">🔍 DNS Query: <strong>${query}</strong></div>`;
+                if (note) extraInfo += `<div class="pkt-note">⚠️ ${note}</div>`;
+                if (pkt.http_info) {
+                    if (pkt.http_info.type === 'request') {
+                        extraInfo += `<div class="pkt-http">📤 HTTP ${pkt.http_info.method} ${pkt.http_info.host}${pkt.http_info.path}</div>`;
+                        if (pkt.http_info.user_agent) extraInfo += `<div class="pkt-ua">👤 User-Agent: ${pkt.http_info.user_agent}</div>`;
+                    } else if (pkt.http_info.type === 'response') {
+                        extraInfo += `<div class="pkt-http">📥 HTTP Response ${pkt.http_info.status} - ${pkt.http_info.content_type}</div>`;
+                    }
+                }
+                
+                // Protocol color
+                const protoColors = {
+                    'WireGuard': '#9966ff',
+                    'QUIC': '#ff9900',
+                    'OpenVPN': '#00ff99',
+                    'IPSec': '#ff6699',
+                    'DNS': '#00ffff',
+                    'HTTPS': '#00ff00',
+                    'HTTP': '#ffff00',
+                    'TCP': '#ff00ff',
+                    'UDP': '#00ffff',
+                    'SIP': '#ff9966',
+                    'RTP': '#66ff99'
+                };
+                const protoColor = protoColors[pkt.protocol] || '#888888';
+                
+                packetsHtml += `
+                    <div class="packet-item-clickable" onclick="window.open('/packet/${pkt.id}', '_blank')">
+                        <div class="packet-header">
+                            <span class="pkt-id">#${pkt.id}</span> 
+                            <span class="pkt-time">[${pkt.timestamp}]</span> 
+                            <span class="pkt-proto" style="color: ${protoColor}; border-color: ${protoColor};">${pkt.protocol}</span>
+                            <span class="pkt-dir direction-${pkt.direction}">${pkt.direction.toUpperCase()}</span>
+                            <span class="pkt-size">${pkt.size}B</span>
+                            <span class="pkt-open-hint">🔗 Click to open details</span>
+                        </div>
+                        <div class="packet-route">
+                            ${pkt.src_ip || 'N/A'}:${pkt.details?.sport || '?'} → 
+                            ${pkt.dst_ip || 'N/A'}:${pkt.details?.dport || '?'}
+                            ${pkt.content_type ? `<span class="pkt-content-type">| ${pkt.content_type}</span>` : ''}
+                        </div>
+                        <div class="packet-preview">
+                            ${extraInfo || '<span style="color:#666;">Click to see full packet details</span>'}
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('packetsContainer').innerHTML = packetsHtml || '<p>No packets</p>';
+
+            // DNS
+            let dnsHtml = '';
+            for (let ip in data.dns_queries) {
+                dnsHtml += `<div class="device-item"><div class="device-name">${ip}</div>`;
+                data.dns_queries[ip].forEach(query => {
+                    dnsHtml += `<div style="font-size: 11px; color: #00aa00;">→ ${query.domain}</div>`;
+                });
+                dnsHtml += '</div>';
+            }
+            document.getElementById('dnsContainer').innerHTML = dnsHtml || '<p>No DNS queries</p>';
+
+            // HTTP
+            let httpHtml = '';
+            data.http_requests.reverse().forEach(req => {
+                if (req.info.type === 'request') {
+                    httpHtml += `
+                        <div class="connection-item">
+                            <div style="color: #00ffff;">${req.info.method} ${req.info.host}${req.info.path}</div>
+                            <div style="font-size: 11px; color: #00aa00;">
+                                From: ${req.src_ip} | User-Agent: ${req.info.user_agent}
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+            document.getElementById('httpContainer').innerHTML = httpHtml || '<p>No HTTP requests</p>';
+
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        async function fetchStats() {
+            try {
+                // Add cache busting with random number
+                const url = `${API_URL}?t=${Date.now()}&r=${Math.random()}`;
+                const response = await fetch(url, {
+                    cache: 'no-store',
+                    headers: {
+                        'Cache-Control': 'no-cache',
+                        'Pragma': 'no-cache'
+                    }
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                const data = deepEscape(await response.json());
+                console.log(`[${new Date().toLocaleTimeString()}] Fetched ${data.packets.length} packets, Total: ${data.stats.total_packets}, Devices: ${data.devices.length}`);
+
+                // Flash update indicator
+                const indicator = document.getElementById('updateIndicator');
+                indicator.style.color = '#ffff00';
+                setTimeout(() => indicator.style.color = '#00ff00', 200);
+
+                updateDashboard(data);
+
+                // Update capture status
+                const statusEl = document.getElementById('captureStatus');
+                if (data.stats.total_packets > 0) {
+                    statusEl.textContent = `● LIVE (${data.stats.total_packets} pkts)`;
+                    statusEl.style.color = '#00ff00';
+                } else {
+                    statusEl.textContent = '○ WAITING FOR PACKETS...';
+                    statusEl.style.color = '#ffff00';
+                }
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+                const statusEl = document.getElementById('captureStatus');
+                statusEl.textContent = '✖ CONNECTION ERROR';
+                statusEl.style.color = '#ff0000';
+
+                const indicator = document.getElementById('updateIndicator');
+                indicator.textContent = '✖ Error';
+                indicator.style.color = '#ff0000';
+            }
+        }
+
+        // ---- PCAP analysis ----
+        let pcapReportText = '';
+
+        function showReport(j) {
+            pcapReportText = j.report || '';
+            document.getElementById('pcapReport').textContent = pcapReportText +
+                (j.truncated ? '\n\n[... preview truncated - download the full report ...]' : '');
+            const dl = document.getElementById('pcapDownload');
+            const raw = document.getElementById('pcapOpenRaw');
+            dl.href = `/api/pcap/report/${j.id}`;
+            raw.href = `/api/pcap/report/${j.id}?inline=1`;
+            dl.style.display = raw.style.display = 'inline-block';
+            document.getElementById('pcapStatus').textContent =
+                `${j.name}: report ${formatBytes(j.size)}`;
+        }
+
+        async function analyzePcap(file) {
+            file = file || document.getElementById('pcapFile').files[0];
+            const status = document.getElementById('pcapStatus');
+            if (!file) { status.textContent = 'choose a pcap file first'; return; }
+            const fd = new FormData();
+            fd.append('file', file);
+            if (document.getElementById('pcapSkipPackets').checked) fd.append('skip', 'packets');
+            if (document.getElementById('pcapNoHex').checked) fd.append('no_hex', '1');
+            const bpf = document.getElementById('pcapBpf').value.trim();
+            const dfl = document.getElementById('pcapDfilter').value.trim();
+            if (bpf) fd.append('filter', bpf);
+            if (dfl) fd.append('display_filter', dfl);
+            const btn = document.getElementById('pcapAnalyzeBtn');
+            btn.disabled = true;
+            status.textContent = `analyzing ${file.name} (${formatBytes(file.size)})...`;
+            document.getElementById('pcapReport').textContent = 'Analyzing...';
+            try {
+                const r = await fetch('/api/pcap/analyze', { method: 'POST', body: fd });
+                const j = await r.json().catch(() => ({ error: `HTTP ${r.status}` }));
+                if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+                showReport(j);
+            } catch (e) {
+                status.textContent = 'error: ' + e.message;
+                document.getElementById('pcapReport').textContent = 'Analysis failed: ' + e.message;
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function analyzeLive() {
+            const status = document.getElementById('pcapStatus');
+            status.textContent = 'exporting live capture...';
+            try {
+                const r = await fetch('/api/export.pcap');
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                const blob = await r.blob();
+                await analyzePcap(new File([blob], 'live_capture.pcap'));
+            } catch (e) {
+                status.textContent = 'error: ' + e.message;
+            }
+        }
+
+        let searchPos = 0, lastQuery = '';
+        function searchReport() {
+            const q = document.getElementById('pcapSearch').value;
+            const pre = document.getElementById('pcapReport');
+            if (!q || !pcapReportText) { pre.textContent = pcapReportText || pre.textContent; return; }
+            const lower = pcapReportText.toLowerCase(), ql = q.toLowerCase();
+            if (q !== lastQuery) { searchPos = 0; lastQuery = q; }
+            let i = lower.indexOf(ql, searchPos);
+            if (i < 0) i = lower.indexOf(ql);
+            if (i < 0) { document.getElementById('pcapStatus').textContent = `"${q}" not found`; return; }
+            searchPos = i + ql.length;
+            const total = lower.split(ql).length - 1;
+            document.getElementById('pcapStatus').textContent = `"${q}": ${total} matches`;
+            pre.innerHTML = escapeHtml(pcapReportText.slice(0, i)) + '<mark id="pcapHit">' +
+                escapeHtml(pcapReportText.slice(i, i + q.length)) + '</mark>' + escapeHtml(pcapReportText.slice(i + q.length));
+            const hit = document.getElementById('pcapHit');
+            pre.scrollTop = hit.offsetTop - pre.offsetTop - 100;
+        }
+
+        (function setupDrop() {
+            const drop = document.getElementById('pcapDrop');
+            ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+            ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+            drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) analyzePcap(e.dataTransfer.files[0]); });
+        })();
+
+        // Initial fetch
+        console.log('Starting packet monitor dashboard...');
+        fetchStats();
+        fetchAIAnalysis();
+
+        // Refresh every 2 seconds
+        setInterval(fetchStats, REFRESH_INTERVAL);
+        setInterval(fetchAIAnalysis, AI_REFRESH_INTERVAL);
+        console.log(`Auto-refresh enabled (every ${REFRESH_INTERVAL}ms)`);
+        console.log(`AI analysis refresh (every ${AI_REFRESH_INTERVAL}ms)`);
+    </script>
+</body>
+
+</html>
