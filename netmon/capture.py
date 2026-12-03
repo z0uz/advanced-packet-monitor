@@ -35,6 +35,7 @@ def record_error(packet, exc):
 from netmon.services import ActivityAnalyzer, ServiceMapper
 from netmon.rdns import reverse_dns
 from netmon import enrich, store
+from netmon.secrets_audit import scan_packet_for_leaks
 from netmon.streams import HTTP_START, StreamAssembler
 
 
@@ -898,6 +899,27 @@ class AdvancedPacketMonitor:
                 
                 # Security alerts
                 alerts = self.detect_suspicious_activity(packet_info)
+
+                # Defensive cleartext secret / credential leak audit (strictly redacted)
+                raw_payload = bytes(packet[Raw].load) if packet.haslayer(Raw) else None
+                now = time.time()
+                for leak in scan_packet_for_leaks(packet_info, raw_payload):
+                    dedupe = ('secret', leak['kind'], leak['src_ip'], leak['dst_ip'], leak['location'])
+                    if self._alert_once(dedupe, now):
+                        leak['timestamp'] = timestamp.isoformat()
+                        leak['packet_id'] = packet_info['id']
+                        monitor_data['secret_leaks'].append(leak)
+                        monitor_data['stats']['secret_leaks'] += 1
+                        target = leak['host'] or f"{leak['dst_ip']}:{leak['dst_port']}"
+                        alerts.append({
+                            'type': 'Cleartext Secret Exposure',
+                            'severity': leak['severity'],
+                            'message': (
+                                f"{leak['kind']} from {leak['src_ip']} to {target} "
+                                f"({leak['location']}: {leak['redacted_detail']})"
+                            ),
+                        })
+
                 for alert in alerts:
                     alert['timestamp'] = timestamp.isoformat()
                     monitor_data['alerts'].append(alert)

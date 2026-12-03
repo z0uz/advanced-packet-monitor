@@ -1,210 +1,214 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Packet #{{ packet_id }} - Network Monitor</title>
+    <title>Packet #{{ packet_id }} — NetMon</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-canvas: #0b0f17;
+            --bg-surface: #111827;
+            --bg-subtle: #0e1422;
+            --border: rgba(148, 163, 184, 0.14);
+            --border-strong: rgba(148, 163, 184, 0.26);
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent: #38bdf8;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #f43f5e;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
 
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
         body {
-            background: #000;
-            color: #00ff00;
-            font-family: 'Courier New', monospace;
-            padding: 20px;
+            background: var(--bg-canvas);
+            color: var(--text-primary);
+            font-family: var(--font-sans);
+            padding: 22px;
             min-height: 100vh;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
         }
 
         .header {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 2px solid #00ff00;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 20px;
+            margin-bottom: 18px;
         }
 
         .header h1 {
-            font-size: 24px;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
         }
 
         .back-btn {
-            background: #001100;
-            color: #00ff00;
-            border: 1px solid #00ff00;
-            padding: 10px 20px;
-            cursor: pointer;
-            font-family: inherit;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.14);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            color: #7dd3fc;
+            padding: 7px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
             text-decoration: none;
+            transition: background 0.15s ease;
         }
 
-        .back-btn:hover {
-            background: #002200;
+        .back-btn:hover { background: rgba(56, 189, 248, 0.24); }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            overflow: hidden;
         }
 
-        .section {
-            background: #0a0a0a;
-            border: 1px solid #333;
-            margin-bottom: 15px;
-            padding: 15px;
+        .card-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(15, 23, 42, 0.55);
+            font-weight: 600;
+            font-size: 13px;
+            color: var(--text-primary);
         }
 
-        .section-title {
-            color: #00ffff;
-            font-size: 14px;
-            margin-bottom: 10px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #333;
-        }
+        .card-body { padding: 14px 16px; }
 
         .info-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
             gap: 10px;
         }
 
         .info-item {
-            padding: 8px;
-            background: #050505;
-            border-left: 3px solid #00ff00;
+            padding: 10px 12px;
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
         }
 
         .info-label {
-            color: #888;
+            color: var(--text-secondary);
             font-size: 11px;
-            margin-bottom: 3px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 4px;
         }
 
         .info-value {
-            color: #00ff00;
-            font-size: 14px;
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12.5px;
             word-break: break-all;
         }
 
-        .info-value.highlight {
-            color: #ffff00;
-        }
-
-        .info-value.warning {
-            color: #ff6600;
-        }
-
-        .info-value.error {
-            color: #ff0000;
-        }
-
-        .info-value.service {
-            color: #00ffff;
-        }
+        .info-value.highlight { color: #7dd3fc; }
+        .info-value.warning { color: #fbbf24; }
+        .info-value.service { color: #34d399; }
 
         .protocol-badge {
             display: inline-block;
-            padding: 5px 15px;
-            border-radius: 3px;
-            font-weight: bold;
-            font-size: 16px;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 12px;
         }
 
-        .payload-container {
-            background: #000;
-            border: 1px solid #222;
-            padding: 15px;
-            max-height: 400px;
-            overflow-y: auto;
-        }
-
-        .payload-text {
-            white-space: pre-wrap;
-            word-break: break-all;
+        .code-box {
+            background: #070b12;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 14px;
+            max-height: 420px;
+            overflow: auto;
+            font-family: var(--font-mono);
             font-size: 12px;
             line-height: 1.5;
+            color: #cbd5e1;
         }
 
-        .hex-dump {
-            font-family: 'Courier New', monospace;
-            font-size: 11px;
+        .payload-text { white-space: pre-wrap; word-break: break-all; }
+
+        .hex-line { display: flex; gap: 16px; margin-bottom: 2px; }
+        .hex-offset { color: var(--text-muted); min-width: 48px; }
+        .hex-bytes { color: #7dd3fc; min-width: 390px; }
+        .hex-ascii { color: #a7f3d0; white-space: pre; }
+
+        .http-box {
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 12px 14px;
+            font-family: var(--font-mono);
+            font-size: 12px;
         }
 
-        .hex-line {
-            display: flex;
-            margin-bottom: 2px;
-        }
-
-        .hex-offset {
-            color: #666;
-            min-width: 50px;
-        }
-
-        .hex-bytes {
-            color: #00ff00;
-            min-width: 400px;
-            letter-spacing: 1px;
-        }
-
-        .hex-ascii {
-            color: #00ffff;
-            white-space: pre;
-        }
-
-        .loading {
+        .loading, .empty-msg {
             text-align: center;
-            padding: 50px;
-            color: #666;
+            padding: 36px;
+            color: var(--text-muted);
         }
 
         .error-msg {
-            background: #330000;
-            border: 1px solid #ff0000;
-            color: #ff0000;
-            padding: 20px;
+            background: rgba(244, 63, 94, 0.1);
+            border: 1px solid rgba(244, 63, 94, 0.35);
+            color: #fda4af;
+            padding: 18px;
+            border-radius: var(--radius);
             text-align: center;
-        }
-
-        .note-box {
-            background: #1a1a00;
-            border: 1px solid #ffff00;
-            color: #ffff00;
-            padding: 10px;
-            margin-top: 10px;
-        }
-
-        .http-details {
-            background: #001a00;
-            border: 1px solid #00ff00;
-            padding: 10px;
-            margin-top: 10px;
-        }
-
-        .http-method {
-            color: #ff00ff;
-            font-weight: bold;
-        }
-
-        .http-path {
-            color: #ffff00;
-        }
-
-        .http-host {
-            color: #00ffff;
         }
     </style>
 </head>
-<body>
-    <div class="header">
-        <h1>📦 PACKET #{{ packet_id }} DETAILS</h1>
-        <a href="/" class="back-btn">← Back to Dashboard</a>
-    </div>
 
-    <div id="content">
-        <div class="loading">Loading packet data...</div>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Packet #{{ packet_id }} Inspection</h1>
+            <a href="/" class="back-btn">← Back to Dashboard</a>
+        </div>
+
+        <div id="content">
+            <div class="loading">Loading packet data...</div>
+        </div>
     </div>
 
     <script>
         const packetId = {{ packet_id }};
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function item(label, value, cls = '') {
+            return `<div class="info-item"><div class="info-label">${label}</div><div class="info-value ${cls}">${value}</div></div>`;
+        }
 
         async function loadPacketDetails() {
             try {
@@ -212,273 +216,122 @@
                 const pkt = await response.json();
 
                 if (pkt.error) {
-                    document.getElementById('content').innerHTML = `
-                        <div class="error-msg">❌ ${pkt.error}</div>
-                    `;
+                    document.getElementById('content').innerHTML = `<div class="error-msg">${escapeHtml(pkt.error)}</div>`;
                     return;
                 }
 
-                // Protocol colors
                 const protoColors = {
-                    'WireGuard': '#9966ff',
-                    'QUIC': '#ff9900',
-                    'OpenVPN': '#00ff99',
-                    'IPSec': '#ff6699',
-                    'DNS': '#00ffff',
-                    'HTTPS': '#00ff00',
-                    'HTTP': '#ffff00',
-                    'TCP': '#ff00ff',
-                    'UDP': '#00ffff',
-                    'SIP': '#ff9966',
-                    'RTP': '#66ff99',
-                    'ICMP': '#ff6666',
-                    'ARP': '#66ffff'
+                    'WireGuard': '#a78bfa', 'QUIC': '#fb923c', 'OpenVPN': '#34d399', 'IPSec': '#f472b6',
+                    'DNS': '#38bdf8', 'HTTPS': '#10b981', 'HTTP': '#f59e0b', 'TCP': '#818cf8',
+                    'UDP': '#22d3ee', 'ICMP': '#f87171', 'ARP': '#94a3b8'
                 };
-                const protoColor = protoColors[pkt.protocol] || '#888888';
+                const pc = protoColors[pkt.protocol] || '#94a3b8';
 
                 let html = `
-                    <!-- Basic Info -->
-                    <div class="section">
-                        <div class="section-title">📋 BASIC INFORMATION</div>
-                        <div class="info-grid">
-                            <div class="info-item">
-                                <div class="info-label">Packet ID</div>
-                                <div class="info-value highlight">#${pkt.id}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Timestamp</div>
-                                <div class="info-value">${pkt.timestamp} (${pkt.full_timestamp || ''})</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Protocol</div>
-                                <div class="info-value">
-                                    <span class="protocol-badge" style="background: ${protoColor}22; border: 1px solid ${protoColor}; color: ${protoColor};">
-                                        ${pkt.protocol}
-                                    </span>
-                                </div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Direction</div>
-                                <div class="info-value">${pkt.direction ? pkt.direction.toUpperCase() : 'UNKNOWN'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Size</div>
-                                <div class="info-value">${pkt.size} bytes</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Content Type</div>
-                                <div class="info-value service">${pkt.content_type || 'Unknown'}</div>
+                    <div class="card">
+                        <div class="card-header">Overview</div>
+                        <div class="card-body">
+                            <div class="info-grid">
+                                ${item('Packet ID', '#' + escapeHtml(pkt.id), 'highlight')}
+                                ${item('Timestamp', escapeHtml(pkt.timestamp) + (pkt.full_timestamp ? ' (' + escapeHtml(pkt.full_timestamp) + ')' : ''))}
+                                ${item('Protocol', `<span class="protocol-badge" style="background:${pc}1f;border:1px solid ${pc}66;color:${pc};">${escapeHtml(pkt.protocol)}</span>`)}
+                                ${item('Direction', escapeHtml((pkt.direction || 'unknown').toUpperCase()))}
+                                ${item('Size', escapeHtml(pkt.size) + ' bytes')}
+                                ${item('Content Type', escapeHtml(pkt.content_type || 'Unknown'), 'service')}
                             </div>
                         </div>
                     </div>
 
-                    <!-- Network Info -->
-                    <div class="section">
-                        <div class="section-title">🌐 NETWORK INFORMATION</div>
-                        <div class="info-grid">
-                            <div class="info-item">
-                                <div class="info-label">Source IP</div>
-                                <div class="info-value highlight">${pkt.src_ip || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Source Port</div>
-                                <div class="info-value">${pkt.details?.sport || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Destination IP</div>
-                                <div class="info-value highlight">${pkt.dst_ip || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Destination Port</div>
-                                <div class="info-value">${pkt.details?.dport || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Source MAC</div>
-                                <div class="info-value">${pkt.src_mac || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">Destination MAC</div>
-                                <div class="info-value">${pkt.dst_mac || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">TTL</div>
-                                <div class="info-value">${pkt.ttl || 'N/A'}</div>
-                            </div>
-                            <div class="info-item">
-                                <div class="info-label">IP Length</div>
-                                <div class="info-value">${pkt.ip_len || 'N/A'}</div>
+                    <div class="card">
+                        <div class="card-header">Network Layer</div>
+                        <div class="card-body">
+                            <div class="info-grid">
+                                ${item('Source IP', escapeHtml(pkt.src_ip || 'N/A'), 'highlight')}
+                                ${item('Source Port', escapeHtml(pkt.details?.sport ?? 'N/A'))}
+                                ${item('Destination IP', escapeHtml(pkt.dst_ip || 'N/A'), 'highlight')}
+                                ${item('Destination Port', escapeHtml(pkt.details?.dport ?? 'N/A'))}
+                                ${item('Source MAC', escapeHtml(pkt.src_mac || 'N/A'))}
+                                ${item('Destination MAC', escapeHtml(pkt.dst_mac || 'N/A'))}
+                                ${item('TTL / Hop Limit', escapeHtml(pkt.ttl ?? 'N/A'))}
+                                ${item('IP Length', escapeHtml(pkt.ip_len ?? 'N/A'))}
                             </div>
                         </div>
                     </div>
-
-                    <!-- Protocol Details -->
-                    <div class="section">
-                        <div class="section-title">🔧 PROTOCOL DETAILS</div>
-                        <div class="info-grid">
                 `;
 
-                // Add protocol-specific details
-                if (pkt.details) {
-                    if (pkt.details.flags) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">TCP Flags</div>
-                                <div class="info-value">${pkt.details.flags}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.seq) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">Sequence Number</div>
-                                <div class="info-value">${pkt.details.seq}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.ack) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">Acknowledgment</div>
-                                <div class="info-value">${pkt.details.ack}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.window) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">Window Size</div>
-                                <div class="info-value">${pkt.details.window}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.service) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">Detected Service</div>
-                                <div class="info-value service">${pkt.details.service}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.sni) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">SNI (Server Name)</div>
-                                <div class="info-value highlight">${pkt.details.sni}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.query) {
-                        html += `
-                            <div class="info-item">
-                                <div class="info-label">DNS Query</div>
-                                <div class="info-value highlight">${pkt.details.query}</div>
-                            </div>
-                        `;
-                    }
-                    if (pkt.details.note) {
-                        html += `
-                            <div class="info-item" style="grid-column: 1 / -1;">
-                                <div class="info-label">Note</div>
-                                <div class="info-value warning">${pkt.details.note}</div>
-                            </div>
-                        `;
+                if (pkt.details && Object.keys(pkt.details).length) {
+                    let det = '';
+                    if (pkt.details.flags) det += item('TCP Flags', escapeHtml(pkt.details.flags));
+                    if (pkt.details.seq) det += item('Sequence', escapeHtml(pkt.details.seq));
+                    if (pkt.details.ack) det += item('Ack', escapeHtml(pkt.details.ack));
+                    if (pkt.details.window) det += item('Window', escapeHtml(pkt.details.window));
+                    if (pkt.details.service) det += item('Service', escapeHtml(pkt.details.service), 'service');
+                    if (pkt.details.sni) det += item('TLS SNI', escapeHtml(pkt.details.sni), 'highlight');
+                    if (pkt.details.query) det += item('DNS Query', escapeHtml(pkt.details.query), 'highlight');
+                    if (pkt.details.note) det += `<div class="info-item" style="grid-column:1/-1;"><div class="info-label">Note</div><div class="info-value warning">${escapeHtml(pkt.details.note)}</div></div>`;
+                    if (det) {
+                        html += `<div class="card"><div class="card-header">Protocol Details</div><div class="card-body"><div class="info-grid">${det}</div></div></div>`;
                     }
                 }
 
-                html += `
-                        </div>
-                    </div>
-                `;
-
-                // HTTP Info
                 if (pkt.http_info) {
-                    html += `
-                        <div class="section">
-                            <div class="section-title">🌐 HTTP INFORMATION</div>
-                            <div class="http-details">
-                    `;
+                    let httpHtml = '';
                     if (pkt.http_info.type === 'request') {
-                        html += `
-                            <div><span class="http-method">${pkt.http_info.method}</span> <span class="http-path">${pkt.http_info.path}</span></div>
-                            <div>Host: <span class="http-host">${pkt.http_info.host}</span></div>
-                            <div>User-Agent: ${pkt.http_info.user_agent || 'N/A'}</div>
-                        `;
+                        httpHtml += `<div><strong style="color:#fbbf24;">${escapeHtml(pkt.http_info.method)}</strong> ${escapeHtml(pkt.http_info.path)}</div>`;
+                        httpHtml += `<div>Host: <span style="color:#7dd3fc;">${escapeHtml(pkt.http_info.host)}</span></div>`;
+                        httpHtml += `<div style="color:var(--text-secondary);">User-Agent: ${escapeHtml(pkt.http_info.user_agent || 'N/A')}</div>`;
                     } else if (pkt.http_info.type === 'response') {
-                        html += `
-                            <div>Status: <span class="http-method">${pkt.http_info.status}</span></div>
-                            <div>Content-Type: ${pkt.http_info.content_type || 'N/A'}</div>
-                        `;
+                        httpHtml += `<div>Status: <strong style="color:#34d399;">${escapeHtml(pkt.http_info.status)}</strong></div>`;
+                        httpHtml += `<div>Content-Type: ${escapeHtml(pkt.http_info.content_type || 'N/A')}</div>`;
                     }
                     if (pkt.http_info.headers) {
-                        html += `<div style="margin-top: 10px;"><strong>Headers:</strong></div>`;
-                        for (let key in pkt.http_info.headers) {
-                            html += `<div style="font-size: 11px; color: #888;">${key}: ${pkt.http_info.headers[key]}</div>`;
+                        httpHtml += `<div style="margin-top:10px;color:var(--text-secondary);">Headers:</div>`;
+                        for (const [k, v] of Object.entries(pkt.http_info.headers)) {
+                            const isSensitive = /^(authorization|proxy-authorization|cookie|set-cookie|x-api-key|api-key|x-auth-token)$/i.test(k);
+                            httpHtml += `<div style="font-size:11.5px;color:var(--text-muted);">${escapeHtml(k)}: ${isSensitive ? '[REDACTED]' : escapeHtml(v)}</div>`;
                         }
                     }
-                    html += `
-                            </div>
-                        </div>
-                    `;
+                    html += `<div class="card"><div class="card-header">HTTP Metadata</div><div class="card-body"><div class="http-box">${httpHtml}</div></div></div>`;
                 }
 
-                // Payload
                 html += `
-                    <div class="section">
-                        <div class="section-title">📦 PAYLOAD DATA (${pkt.payload_size || 0} bytes)</div>
+                    <div class="card">
+                        <div class="card-header">Payload (${escapeHtml(pkt.payload_size || 0)} bytes)</div>
+                        <div class="card-body">
+                            ${pkt.payload
+                                ? `<div class="code-box payload-text">${escapeHtml(pkt.payload)}</div>`
+                                : '<div class="empty-msg">No payload data available.</div>'}
+                        </div>
+                    </div>
                 `;
 
-                if (pkt.payload) {
+                if (pkt.hex_dump && pkt.hex_dump.length) {
                     html += `
-                        <div class="payload-container">
-                            <div class="payload-text">${escapeHtml(pkt.payload)}</div>
-                        </div>
-                    `;
-                } else {
-                    html += `<div style="color: #666; padding: 20px; text-align: center;">No payload data available</div>`;
-                }
-
-                html += `</div>`;
-
-                // Hex Dump
-                if (pkt.hex_dump && pkt.hex_dump.length > 0) {
-                    html += `
-                        <div class="section">
-                            <div class="section-title">🔢 HEX DUMP</div>
-                            <div class="payload-container hex-dump">
-                    `;
-                    pkt.hex_dump.forEach(line => {
-                        html += `
-                            <div class="hex-line">
-                                <span class="hex-offset">${line.offset}</span>
-                                <span class="hex-bytes">${line.hex}</span>
-                                <span class="hex-ascii">${escapeHtml(line.ascii)}</span>
-                            </div>
-                        `;
-                    });
-                    html += `
+                        <div class="card">
+                            <div class="card-header">Hex Dump</div>
+                            <div class="card-body">
+                                <div class="code-box">
+                                    ${pkt.hex_dump.map(l => `
+                                        <div class="hex-line">
+                                            <span class="hex-offset">${escapeHtml(l.offset)}</span>
+                                            <span class="hex-bytes">${escapeHtml(l.hex)}</span>
+                                            <span class="hex-ascii">${escapeHtml(l.ascii)}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
                             </div>
                         </div>
                     `;
                 }
 
                 document.getElementById('content').innerHTML = html;
-
             } catch (error) {
-                document.getElementById('content').innerHTML = `
-                    <div class="error-msg">❌ Error loading packet: ${error.message}</div>
-                `;
+                document.getElementById('content').innerHTML = `<div class="error-msg">Error loading packet: ${escapeHtml(error.message)}</div>`;
             }
         }
 
-        function escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-
-        // Load on page load
         loadPacketDetails();
     </script>
 </body>
+
 </html>

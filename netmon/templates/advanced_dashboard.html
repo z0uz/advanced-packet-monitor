@@ -4,1001 +4,1333 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Network Monitor</title>
+    <title>NetMon — Network Security Console</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --bg-0: #060911;
+            --bg-1: #0c111d;
+            --bg-2: #111827;
+            --bg-3: #182235;
+            --border: rgba(148, 163, 184, 0.12);
+            --border-hover: rgba(148, 163, 184, 0.24);
+            --text-0: #f8fafc;
+            --text-1: #cbd5e1;
+            --text-2: #94a3b8;
+            --text-3: #64748b;
+            --sky: #38bdf8;
+            --indigo: #818cf8;
+            --violet: #a78bfa;
+            --emerald: #10b981;
+            --amber: #f59e0b;
+            --rose: #f43f5e;
+            --radius: 14px;
+            --radius-sm: 9px;
+            --sidebar-w: 244px;
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
         }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            font-family: 'Courier New', monospace;
-            background: #000000;
-            color: #00ff00;
-            padding: 15px;
+            font-family: var(--font-sans);
+            background: var(--bg-0);
+            color: var(--text-0);
             min-height: 100vh;
             font-size: 13px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
         }
 
-        .container {
-            max-width: 2000px;
-            margin: 0 auto;
+        /* Ambient backdrop glow */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background:
+                radial-gradient(600px circle at 15% 0%, rgba(56, 189, 248, 0.08), transparent 60%),
+                radial-gradient(500px circle at 85% 10%, rgba(129, 140, 248, 0.07), transparent 60%),
+                radial-gradient(500px circle at 50% 100%, rgba(16, 185, 129, 0.05), transparent 60%);
+            z-index: 0;
         }
 
-        header {
-            background: #0a0a0a;
-            padding: 15px 20px;
-            border: 2px solid #00ff00;
-            margin-bottom: 15px;
-            box-shadow: 0 0 20px rgba(0, 255, 0, 0.3);
-        }
-
-        h1 {
-            color: #00ff00;
-            font-size: 24px;
-            text-shadow: 0 0 10px #00ff00;
-            margin-bottom: 5px;
-        }
-
-        .subtitle {
-            color: #00aa00;
-            font-size: 12px;
-        }
-
-        .main-layout {
+        /* App Shell */
+        .shell {
+            position: relative;
+            z-index: 1;
             display: grid;
-            grid-template-columns: 300px 1fr;
-            gap: 15px;
-            margin-bottom: 15px;
+            grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+            min-height: 100vh;
         }
 
-        .left-sidebar {
+        /* Left Navigation Rail */
+        .sidebar {
             position: sticky;
-            top: 15px;
-            height: fit-content;
-            max-height: calc(100vh - 30px);
+            top: 0;
+            height: 100vh;
+            background: rgba(12, 17, 29, 0.88);
+            backdrop-filter: blur(18px);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 18px 14px;
             overflow-y: auto;
         }
 
-        .right-content {
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 4px 6px 18px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 14px;
+        }
+
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #0ea5e9, #6366f1);
+            display: grid;
+            place-items: center;
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(56, 189, 248, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-name {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+        }
+
+        .brand-tag {
+            font-size: 10.5px;
+            color: var(--text-3);
+            font-weight: 500;
+        }
+
+        .nav-group {
+            margin-bottom: 16px;
+        }
+
+        .nav-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-3);
+            padding: 0 10px 6px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            color: var(--text-2);
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+            margin-bottom: 2px;
+        }
+
+        .nav-item svg {
+            width: 16px;
+            height: 16px;
+            opacity: 0.8;
+            flex-shrink: 0;
+        }
+
+        .nav-item:hover {
+            background: rgba(148, 163, 184, 0.08);
+            color: var(--text-0);
+        }
+
+        .nav-item.active {
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(129, 140, 248, 0.08));
+            color: #e0f2fe;
+            font-weight: 600;
+            box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.25);
+        }
+
+        .nav-item.active svg {
+            color: var(--sky);
+            opacity: 1;
+        }
+
+        .nav-badge {
+            margin-left: auto;
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .nav-badge.ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+        .nav-badge.danger { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
+
+        /* Sidebar Bottom Posture Widget */
+        .sidebar-footer {
+            margin-top: auto;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .posture-mini {
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 12px;
+            cursor: pointer;
+            transition: border-color 0.15s ease;
+        }
+
+        .posture-mini:hover { border-color: var(--border-hover); }
+
+        .posture-mini-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .grade-pill {
+            font-size: 12px;
+            font-weight: 800;
+            padding: 2px 9px;
+            border-radius: 6px;
+            background: rgba(16, 185, 129, 0.16);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .grade-pill.warn { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.35); }
+        .grade-pill.danger { background: rgba(244, 63, 94, 0.18); color: #fb7185; border-color: rgba(244, 63, 94, 0.38); }
+
+        .mini-bar {
+            height: 5px;
+            background: rgba(148, 163, 184, 0.14);
+            border-radius: 999px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .mini-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #38bdf8);
+            width: 100%;
+            transition: width 0.4s ease;
+        }
+
+        /* Main Area */
+        .main-area {
+            display: flex;
+            flex-direction: column;
             min-width: 0;
         }
 
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        /* Top Command Bar */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+            padding: 14px 26px;
+            background: rgba(6, 9, 17, 0.78);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .page-heading h2 {
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .page-heading p {
+            font-size: 11.5px;
+            color: var(--text-3);
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
             gap: 10px;
-            margin-bottom: 15px;
+            flex-wrap: wrap;
         }
 
-        .stat-card {
-            background: #0a0a0a;
-            border: 1px solid #00ff00;
-            padding: 12px;
-            text-align: center;
+        .search-wrap {
+            position: relative;
+            width: 240px;
         }
 
-        .stat-label {
-            color: #00aa00;
-            font-size: 11px;
-            margin-bottom: 5px;
+        .search-wrap svg {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-3);
+            pointer-events: none;
         }
 
-        .stat-value {
-            color: #00ff00;
-            font-size: 20px;
-            font-weight: bold;
-            text-shadow: 0 0 5px #00ff00;
+        .search-wrap input {
+            width: 100%;
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 7px 34px 7px 32px;
+            color: var(--text-0);
+            font-size: 12px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
         }
 
-        .section {
-            background: #0a0a0a;
-            border: 1px solid #00ff00;
-            padding: 15px;
-            margin-bottom: 15px;
+        .search-wrap input:focus {
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
         }
 
-        .section-title {
-            color: #ffff00;
-            font-weight: bold;
+        .kbd {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            color: var(--text-3);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 0 5px;
+            line-height: 1.5;
+        }
+
+        .pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            border: 1px solid var(--border);
+            background: var(--bg-2);
+            color: var(--text-2);
+            white-space: nowrap;
+        }
+
+        .pill-live { background: rgba(16, 185, 129, 0.12); border-color: rgba(16, 185, 129, 0.3); color: #34d399; }
+        .pill-warn { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.3); color: #fbbf24; }
+        .pill-danger { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.35); color: #fb7185; }
+
+        .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+        .dot-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-2);
+            border: 1px solid var(--border);
+            color: var(--text-1);
+            padding: 6px 11px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+        }
+
+        .icon-btn:hover { background: var(--bg-3); border-color: var(--border-hover); color: #fff; }
+        .icon-btn.primary {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(99, 102, 241, 0.25));
+            border-color: rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+        }
+        .icon-btn.primary:hover { filter: brightness(1.15); }
+        .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Content Container */
+        .content {
+            padding: 22px 26px 48px;
+            max-width: 1520px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .view { display: none; animation: fadeIn 0.18s ease; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Bento KPI Row */
+        .kpi-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+
+        @media (max-width: 1180px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 640px) { .kpi-row { grid-template-columns: 1fr; } }
+
+        .kpi-card {
+            background: linear-gradient(180deg, rgba(24, 34, 53, 0.65), rgba(17, 24, 39, 0.92));
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px 18px;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.25);
+            position: relative;
+            overflow: hidden;
+            transition: border-color 0.2s ease, transform 0.2s ease;
+        }
+
+        .kpi-card:hover { border-color: var(--border-hover); transform: translateY(-1px); }
+        .kpi-card.clickable { cursor: pointer; }
+
+        .kpi-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
             margin-bottom: 10px;
-            padding-bottom: 5px;
-            border-bottom: 1px solid #004400;
+        }
+
+        .kpi-label {
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--text-2);
+        }
+
+        .kpi-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            display: grid;
+            place-items: center;
+            background: rgba(56, 189, 248, 0.12);
+            color: var(--sky);
+        }
+
+        .kpi-icon.emerald { background: rgba(16, 185, 129, 0.14); color: #34d399; }
+        .kpi-icon.indigo { background: rgba(129, 140, 248, 0.14); color: #a5b4fc; }
+        .kpi-icon.rose { background: rgba(244, 63, 94, 0.14); color: #fb7185; }
+
+        .kpi-val {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.15;
+            margin-bottom: 4px;
+        }
+
+        .kpi-sub {
+            font-size: 11.5px;
+            color: var(--text-3);
+            font-family: var(--font-mono);
+        }
+
+        /* Bento Grid Sections */
+        .bento-charts {
+            display: grid;
+            grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+
+        .bento-ops {
+            display: grid;
+            grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+            gap: 16px;
+        }
+
+        @media (max-width: 1120px) {
+            .bento-charts, .bento-ops { grid-template-columns: 1fr; }
+        }
+
+        /* Card */
+        .card {
+            background: rgba(17, 24, 39, 0.86);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 24px rgba(0, 0, 0, 0.24);
+            overflow: hidden;
+        }
+
+        .card + .card { margin-top: 16px; }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 13px 18px;
+            border-bottom: 1px solid var(--border);
+            background: rgba(12, 17, 29, 0.55);
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-0);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-body { padding: 16px 18px; }
+
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--sky);
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .link-btn:hover { text-decoration: underline; }
+
+        /* Live Traffic SVG Chart */
+        .chart-wrap {
+            width: 100%;
+            height: 210px;
+            position: relative;
+        }
+
+        .chart-svg {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 14px;
+            font-size: 11px;
+            color: var(--text-2);
+            font-family: var(--font-mono);
+        }
+
+        .legend-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 5px;
+        }
+
+        /* Donut Chart */
+        .donut-layout {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .donut-wrap {
+            position: relative;
+            width: 156px;
+            height: 156px;
+            flex-shrink: 0;
+        }
+
+        .donut-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .donut-center strong {
+            font-size: 18px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .donut-center span {
+            font-size: 10.5px;
+            color: var(--text-3);
+        }
+
+        .donut-legend {
+            flex: 1;
+            min-width: 130px;
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .donut-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            gap: 8px;
+        }
+
+        /* Chips & Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 600;
+            background: rgba(148, 163, 184, 0.14);
+            color: var(--text-2);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .badge-emerald { background: rgba(16, 185, 129, 0.14); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+        .badge-amber { background: rgba(245, 158, 11, 0.14); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+        .badge-rose { background: rgba(244, 63, 94, 0.14); color: #fb7185; border: 1px solid rgba(244, 63, 94, 0.3); }
+        .badge-sky { background: rgba(56, 189, 248, 0.14); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.3); }
+
+        .chip {
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: rgba(148, 163, 184, 0.1);
+            color: var(--text-2);
             text-transform: uppercase;
         }
 
-        .device-item,
-        .connection-item,
-        .packet-item {
-            background: #000000;
-            border: 1px solid #004400;
-            padding: 10px;
-            margin-bottom: 8px;
-        }
+        .mono { font-family: var(--font-mono); }
 
-        .device-header {
+        /* Activity & Alerts Lists */
+        .scroll-list {
+            max-height: 420px;
+            overflow-y: auto;
             display: flex;
-            justify-content: space-between;
-            margin-bottom: 5px;
+            flex-direction: column;
+            gap: 7px;
         }
 
-        .device-name {
-            color: #00ffff;
-            font-weight: bold;
+        .scroll-list.tall { max-height: 660px; }
+
+        .activity-item {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--sky);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+            transition: background 0.15s ease;
         }
 
-        .device-ip {
-            color: #ffffff;
-        }
+        .activity-item:hover { background: var(--bg-3); }
 
-        .device-stats {
-            font-size: 11px;
-            color: #00aa00;
-        }
-
-        .bar-chart {
-            margin: 10px 0;
-        }
-
-        .bar {
-            display: flex;
-            align-items: center;
-            margin-bottom: 5px;
-        }
-
-        .bar-label {
-            width: 150px;
-            color: #00ff00;
-            font-size: 11px;
-        }
-
-        .bar-fill {
-            height: 18px;
-            background: linear-gradient(90deg, #00ff00 0%, #00aa00 100%);
-            display: flex;
-            align-items: center;
-            padding: 0 8px;
-            color: #000000;
-            font-size: 10px;
-            font-weight: bold;
-        }
-
-        .alert {
-            background: #1a0000;
-            border: 1px solid #ff0000;
-            padding: 8px;
-            margin-bottom: 8px;
-            color: #ff0000;
-            font-size: 11px;
-            word-wrap: break-word;
-        }
-
-        .alert-high {
-            border-color: #ff0000;
-            color: #ff0000;
-            background: #1a0000;
-        }
-
-        .alert-medium {
-            border-color: #ff9900;
-            color: #ff9900;
-            background: #1a0a00;
-        }
-
-        .alert-low {
-            border-color: #ffff00;
-            color: #ffff00;
-            background: #1a1a00;
-        }
-
-        .alert-time {
-            color: #888888;
-            font-size: 10px;
-            display: block;
-            margin-bottom: 3px;
-        }
-
-        .alert-type {
-            font-weight: bold;
-            display: block;
-            margin-bottom: 3px;
-        }
-
-        .alerts-section {
-            background: #0a0a0a;
-            border: 1px solid #ff0000;
-            padding: 15px;
-            margin-bottom: 15px;
-            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
-        }
-
-        .alerts-section .section-title {
-            color: #ff0000;
-            border-bottom-color: #440000;
-        }
-
-        .alert-count-badge {
-            background: #ff0000;
-            color: #000000;
-            padding: 2px 8px;
-            border-radius: 10px;
-            font-size: 11px;
-            font-weight: bold;
-            margin-left: 10px;
-        }
-
-        /* Activity Stream Styles - FULL DETAILS display */
-        .activity-item-full {
-            background: linear-gradient(90deg, #0a0a0a 0%, #000000 100%);
-            border-left: 4px solid #004400;
-            padding: 8px 12px;
-            margin-bottom: 4px;
-            font-size: 11px;
-            transition: background 0.2s;
-        }
-
-        .activity-item-full:hover {
-            background: linear-gradient(90deg, #151515 0%, #0a0a0a 100%);
-        }
-
-        .activity-main-row {
+        .activity-row {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
 
-        .activity-details-row {
-            margin-top: 4px;
-            padding-left: 30px;
+        .activity-details {
+            margin-top: 5px;
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
-            font-size: 10px;
+            gap: 8px;
+            font-family: var(--font-mono);
+            font-size: 11px;
+            color: var(--text-3);
         }
 
         .activity-url {
-            color: #ffcc00;
-            font-family: monospace;
-            font-size: 10px;
-            word-break: break-all;
             width: 100%;
-            padding: 3px 6px;
-            background: #111;
-            border-radius: 3px;
-            margin-bottom: 4px;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.07);
+            border: 1px solid rgba(245, 158, 11, 0.18);
+            padding: 4px 8px;
+            border-radius: 6px;
+            word-break: break-all;
         }
 
-        .activity-path {
-            color: #ff9900;
-            font-family: monospace;
+        .sev-filters {
+            display: flex;
+            gap: 5px;
         }
 
-        .activity-method {
-            color: #ff00ff;
-            font-weight: bold;
-        }
-
-        .activity-ua {
-            color: #888;
-        }
-
-        .activity-dst {
-            color: #666;
-            font-family: monospace;
-        }
-
-        .activity-bytes {
-            color: #444;
-            font-size: 9px;
-        }
-
-        .activity-proto {
-            color: #666;
-            font-size: 9px;
-            padding: 1px 4px;
-            background: #111;
-            border-radius: 2px;
-        }
-
-        .activity-source {
-            color: #555;
-            font-size: 8px;
-        }
-
-        .activity-icon {
-            font-size: 18px;
-            min-width: 24px;
-            text-align: center;
-        }
-
-        .activity-time {
-            color: #666;
-            font-size: 10px;
-            min-width: 70px;
-            font-family: monospace;
-        }
-
-        .activity-device {
-            color: #00ffff;
-            font-weight: bold;
-            max-width: 150px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .activity-action {
-            color: #aaaaaa;
-        }
-
-        .activity-service {
-            color: #00ff00;
-            font-weight: bold;
-            text-shadow: 0 0 5px rgba(0, 255, 0, 0.3);
-            max-width: 250px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .activity-cat {
-            font-size: 8px;
-            padding: 2px 5px;
-            border-radius: 3px;
-            background: #0a0a0a;
-            border: 1px solid #333;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .cat-social { color: #ff00ff; border-color: #440044; }
-        .cat-streaming { color: #ff9900; border-color: #442200; }
-        .cat-messaging { color: #00ff00; border-color: #004400; }
-        .cat-gaming { color: #ff0000; border-color: #440000; }
-        .cat-tech { color: #00ffff; border-color: #004444; }
-        .cat-email { color: #ffff00; border-color: #444400; }
-        .cat-shopping { color: #ff6600; border-color: #442200; }
-        .cat-finance { color: #00ff99; border-color: #004422; }
-        .cat-crypto { color: #f7931a; border-color: #442200; }
-        .cat-banking { color: #00cc66; border-color: #004422; }
-        .cat-news { color: #6699ff; border-color: #223344; }
-        .cat-cloud { color: #66ccff; border-color: #224444; }
-        .cat-dev { color: #9966ff; border-color: #332244; }
-        .cat-ai { color: #ff66cc; border-color: #442244; }
-        .cat-education { color: #66ff99; border-color: #224422; }
-        .cat-adult { color: #ff3366; border-color: #441122; }
-        .cat-vpn { color: #33cccc; border-color: #114444; }
-        .cat-privacy { color: #9999ff; border-color: #333344; }
-        .cat-food { color: #ff9966; border-color: #443322; }
-        .cat-travel { color: #66cccc; border-color: #224444; }
-        .cat-dating { color: #ff6699; border-color: #442233; }
-        .cat-health { color: #66ff66; border-color: #224422; }
-        .cat-iot { color: #cc99ff; border-color: #443355; }
-        .cat-navigation { color: #99ccff; border-color: #334455; }
-        .cat-productivity { color: #ccff66; border-color: #444422; }
-        .cat-remote { color: #ff99cc; border-color: #443344; }
-        .cat-filetransfer { color: #99ff99; border-color: #224422; }
-        .cat-fileshare { color: #99ffcc; border-color: #224433; }
-        .cat-database { color: #cc66ff; border-color: #442255; }
-        .cat-voip { color: #66ffcc; border-color: #224433; }
-        .cat-system { color: #999999; border-color: #333333; }
-        .cat-web { color: #00ccff; border-color: #004455; }
-        .cat-infrastructure { color: #cccccc; border-color: #444444; }
-
-        /* Clickable Packet Styles */
-        .packet-item-clickable {
-            background: #0a0a0a;
-            border: 1px solid #222;
-            border-left: 3px solid #444;
-            padding: 8px 12px;
-            margin-bottom: 4px;
+        .sev-btn {
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-2);
+            font-size: 10.5px;
+            font-weight: 600;
+            padding: 3px 8px;
+            border-radius: 6px;
             cursor: pointer;
-            transition: all 0.2s;
         }
 
-        .packet-item-clickable:hover {
-            background: #111;
-            border-left-color: #00ff00;
+        .sev-btn.active {
+            background: rgba(56, 189, 248, 0.16);
+            border-color: rgba(56, 189, 248, 0.4);
+            color: #7dd3fc;
         }
 
-        .packet-header {
-            display: flex;
-            gap: 10px;
+        .alert-card {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--text-3);
+            border-radius: var(--radius-sm);
+            padding: 10px 12px;
+        }
+
+        .alert-card.alert-high { border-left-color: var(--rose); background: rgba(244, 63, 94, 0.06); }
+        .alert-card.alert-medium { border-left-color: var(--amber); background: rgba(245, 158, 11, 0.06); }
+        .alert-card.alert-low { border-left-color: var(--sky); background: rgba(56, 189, 248, 0.05); }
+
+        /* Secret Audit Hero */
+        .audit-hero {
+            display: grid;
+            grid-template-columns: 200px minmax(0, 1fr);
+            gap: 20px;
             align-items: center;
-            flex-wrap: wrap;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.10), rgba(17, 24, 39, 0.95) 60%);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: var(--radius);
+            padding: 20px 24px;
+            margin-bottom: 18px;
         }
 
-        .pkt-id { color: #ffff00; font-weight: bold; }
-        .pkt-time { color: #666; font-size: 10px; font-family: monospace; }
-        .pkt-proto { 
-            padding: 2px 6px; 
-            border: 1px solid; 
-            border-radius: 3px; 
-            font-size: 10px; 
-            font-weight: bold;
+        .audit-hero.has-leaks {
+            background: linear-gradient(135deg, rgba(244, 63, 94, 0.12), rgba(17, 24, 39, 0.95) 60%);
+            border-color: rgba(244, 63, 94, 0.35);
         }
-        .pkt-dir { font-size: 10px; }
-        .pkt-size { color: #888; font-size: 10px; }
 
-        .packet-route {
+        @media (max-width: 720px) { .audit-hero { grid-template-columns: 1fr; text-align: center; } }
+
+        .gauge-wrap {
+            position: relative;
+            width: 140px;
+            height: 140px;
+            margin: 0 auto;
+        }
+
+        .gauge-center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .gauge-grade {
+            font-size: 32px;
+            font-weight: 800;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .gauge-pct {
             font-size: 11px;
-            color: #aaa;
+            font-family: var(--font-mono);
+            color: var(--text-2);
             margin-top: 4px;
-            font-family: monospace;
         }
 
-        .pkt-content-type { color: #666; margin-left: 10px; }
-
-        .packet-details {
-            margin-top: 10px;
-            padding: 10px;
-            background: #050505;
-            border: 1px solid #333;
-            border-radius: 4px;
-        }
-
-        .pkt-service { color: #00ff00; margin-bottom: 5px; }
-        .pkt-sni { color: #00ffff; margin-bottom: 5px; }
-        .pkt-dns { color: #ffff00; margin-bottom: 5px; }
-        .pkt-note { color: #ff6600; margin-bottom: 5px; font-style: italic; }
-        .pkt-http { color: #ff00ff; margin-bottom: 5px; }
-        .pkt-ua { color: #888; font-size: 10px; margin-bottom: 5px; }
-
-        .pkt-meta {
-            margin-top: 10px;
-            padding: 8px;
-            background: #0a0a0a;
-            border-radius: 3px;
-            font-size: 10px;
-            color: #666;
-        }
-
-        .pkt-meta div { margin-bottom: 3px; }
-
-        .pkt-payload-label {
-            margin-top: 10px;
-            color: #00ff00;
-            font-weight: bold;
-        }
-
-        .pkt-payload-text {
-            margin-top: 5px;
-            padding: 8px;
-            background: #000;
-            border: 1px solid #222;
-            font-family: monospace;
-            font-size: 11px;
-            color: #00ff00;
-            white-space: pre-wrap;
-            word-break: break-all;
-            max-height: 200px;
-            overflow-y: auto;
-        }
-
-        .pkt-no-payload {
-            color: #666;
-            font-style: italic;
-            margin-top: 10px;
-        }
-
-        .pkt-open-hint {
-            color: #666;
-            font-size: 9px;
-            margin-left: auto;
-        }
-
-        .packet-item-clickable:hover .pkt-open-hint {
-            color: #00ff00;
-        }
-
-        .packet-preview {
-            margin-top: 5px;
-            padding: 5px 8px;
-            background: #050505;
-            border-radius: 3px;
-            font-size: 10px;
-        }
-
-        .protocol-tcp {
-            color: #ff00ff;
-        }
-
-        .protocol-udp {
-            color: #00ffff;
-        }
-
-        .protocol-dns {
-            color: #ffff00;
-        }
-
-        .protocol-http {
-            color: #00ff00;
-        }
-
-        .protocol-https {
-            color: #ff9900;
-        }
-
-        .protocol-icmp {
-            color: #ff0000;
-        }
-
-        .direction-incoming {
-            color: #00ffff;
-        }
-
-        .direction-outgoing {
-            color: #ff9900;
-        }
-
-        .direction-forwarded {
-            color: #888888;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 11px;
-        }
-
-        th {
-            background: #004400;
-            color: #00ff00;
-            padding: 8px;
-            text-align: left;
-            border: 1px solid #00ff00;
-        }
-
-        td {
-            padding: 6px 8px;
-            border: 1px solid #004400;
-            color: #00ff00;
-        }
-
-        tr:hover {
-            background: #001100;
-        }
-
-        .hex-dump {
-            background: #000000;
-            padding: 8px;
-            border: 1px solid #004400;
-            max-height: 200px;
-            overflow-y: auto;
-            font-size: 10px;
-            margin-top: 5px;
-        }
-
-        .hex-line {
-            display: flex;
-            gap: 15px;
-        }
-
-        .hex-offset {
-            color: #888888;
-            width: 40px;
-        }
-
-        .hex-bytes {
-            color: #00ffff;
-            flex: 1;
-        }
-
-        .hex-ascii {
-            color: #00ff00;
-            width: 150px;
-        }
-
-        .tabs {
-            display: flex;
-            gap: 10px;
+        .leak-card {
+            background: var(--bg-1);
+            border: 1px solid rgba(244, 63, 94, 0.32);
+            border-left: 4px solid var(--rose);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
             margin-bottom: 10px;
         }
 
-        .tab {
-            padding: 8px 15px;
-            background: #0a0a0a;
-            border: 1px solid #004400;
-            color: #00aa00;
+        .leak-card.sev-medium {
+            border-color: rgba(245, 158, 11, 0.32);
+            border-left-color: var(--amber);
+        }
+
+        .leak-redacted {
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+            padding: 5px 10px;
+            border-radius: 6px;
+            color: #fda4af;
+            display: inline-block;
+            margin: 6px 0;
+        }
+
+        .coverage-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .coverage-item {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 9px 12px;
+            font-size: 12px;
+            color: var(--text-1);
+        }
+
+        /* Horizontal Bars */
+        .bar-chart { display: flex; flex-direction: column; gap: 10px; }
+        .bar-row { display: grid; grid-template-columns: 180px 1fr 110px; gap: 12px; align-items: center; }
+        .bar-label { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .bar-track { height: 9px; background: rgba(148, 163, 184, 0.1); border-radius: 999px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #38bdf8, #818cf8); min-width: 4px; transition: width 0.3s ease; }
+        .bar-val { font-family: var(--font-mono); font-size: 11px; color: var(--text-2); text-align: right; }
+
+        /* Grids & Tables */
+        .device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+        .item-card {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 13px 15px;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .item-card:hover { border-color: var(--border-hover); background: var(--bg-3); }
+
+        .packet-card {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--sky);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            margin-bottom: 7px;
             cursor: pointer;
+            transition: all 0.15s ease;
         }
+        .packet-card:hover { background: var(--bg-3); transform: translateX(2px); }
 
-        .tab.active {
-            border-color: #00ff00;
-            color: #00ff00;
-            background: #001100;
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-2);
+            border-bottom: 1px solid var(--border);
+            background: rgba(12, 17, 29, 0.65);
         }
-
-        .tab-content {
-            display: none;
+        td {
+            padding: 9px 12px;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.07);
+            vertical-align: top;
+            word-break: break-word;
         }
+        tr:hover td { background: rgba(148, 163, 184, 0.04); }
 
-        .tab-content.active {
-            display: block;
+        /* PCAP & History Inputs */
+        .controls-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+        .input, select {
+            background: var(--bg-1);
+            border: 1px solid var(--border);
+            color: var(--text-0);
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: 12px;
+            outline: none;
         }
+        .input:focus, select:focus { border-color: rgba(56, 189, 248, 0.5); }
 
-        .pcap-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 10px; }
-        .pcap-controls input[type=text], .pcap-controls input[type=file] {
-            background: #0a0a0a; border: 1px solid #004400; color: #00ff00; padding: 6px; font-family: inherit;
+        .pcap-drop {
+            border: 1.5px dashed var(--border-hover);
+            border-radius: var(--radius);
+            padding: 22px;
+            text-align: center;
+            color: var(--text-2);
+            margin-bottom: 12px;
+            background: var(--bg-1);
+            transition: all 0.15s ease;
         }
-        .pcap-controls label { color: #00aa00; font-size: 12px; }
-        .pcap-btn {
-            background: #001100; border: 1px solid #00ff00; color: #00ff00; padding: 6px 14px;
-            cursor: pointer; font-family: inherit; text-decoration: none; font-size: 12px;
-        }
-        .pcap-btn:disabled { opacity: 0.4; cursor: default; }
-        .pcap-progress { height: 14px; border: 1px solid #00ff00; margin: 8px 0; display: none; position: relative; }
-        .pcap-progress div { height: 100%; background: #00aa00; width: 0; transition: width .3s; }
-        .pcap-progress span { position: absolute; left: 6px; top: -1px; font-size: 11px; color: #fff; }
-        .pcap-jobs { font-size: 12px; margin: 6px 0; }
-        .pcap-jobs a { color: #00ffff; cursor: pointer; margin-right: 10px; }
-        #pcapAi { white-space: pre-wrap; border: 1px dashed #00ffff; padding: 8px; margin: 8px 0; display: none; color: #00ffff; }
-        .hist-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-        .hist-table td, .hist-table th { border-bottom: 1px solid #003300; padding: 3px 6px; text-align: left; vertical-align: top; word-break: break-all; }
-        .pcap-drop { border: 1px dashed #004400; padding: 14px; text-align: center; color: #00aa00; margin-bottom: 10px; }
-        .pcap-drop.over { border-color: #00ff00; background: #001100; }
-        #pcapReport {
-            background: #000; border: 1px solid #004400; color: #00ff00; padding: 10px; white-space: pre;
-            overflow: auto; max-height: 75vh; font-size: 12px; line-height: 1.35; margin: 0;
-        }
-        #pcapReport mark { background: #ffff00; color: #000; }
+        .pcap-drop.over { border-color: var(--sky); background: rgba(56, 189, 248, 0.08); color: #fff; }
+        .pcap-progress { height: 20px; border-radius: 999px; background: var(--bg-1); border: 1px solid var(--border); margin: 10px 0; display: none; position: relative; overflow: hidden; }
+        .pcap-progress div { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); width: 0; transition: width 0.25s; }
+        .pcap-progress span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; font-weight: 600; color: #fff; }
+        .pcap-jobs { font-size: 12px; color: var(--text-2); margin: 8px 0; }
+        .pcap-jobs a { color: var(--sky); cursor: pointer; margin-right: 12px; text-decoration: underline; }
+        #pcapAi { white-space: pre-wrap; background: rgba(129, 140, 248, 0.08); border: 1px solid rgba(129, 140, 248, 0.3); border-radius: var(--radius-sm); padding: 12px; margin: 10px 0; display: none; color: #c7d2fe; font-size: 12px; }
+        #pcapReport { background: #05080f; border: 1px solid var(--border); border-radius: var(--radius-sm); color: #cbd5e1; padding: 14px; white-space: pre; overflow: auto; max-height: 68vh; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.45; }
+        #pcapReport mark { background: #f59e0b; color: #060911; border-radius: 2px; padding: 0 2px; }
 
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-
-        ::-webkit-scrollbar-track {
-            background: #0a0a0a;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #00ff00;
-        }
-
-        .blink {
-            animation: blink 1s infinite;
-        }
-
-        @keyframes blink {
-
-            0%,
-            50% {
-                opacity: 1;
-            }
-
-            51%,
-            100% {
-                opacity: 0;
-            }
-        }
-
-        .last-update {
-            text-align: right;
-            color: #00aa00;
-            font-size: 11px;
-            margin-top: 15px;
-        }
-
+        /* Floating AI Drawer */
         .ai-corner {
             position: fixed;
             bottom: 20px;
-            right: 20px;
-            width: 350px;
-            background: #0a0a0a;
-            border: 2px solid #00ffff;
-            padding: 15px;
-            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
-            z-index: 1000;
-            max-height: 300px;
-            overflow-y: auto;
-        }
-
-        .ai-corner.minimized {
-            height: 50px;
+            right: 22px;
+            width: 360px;
+            max-width: calc(100vw - 32px);
+            background: rgba(12, 17, 29, 0.94);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(129, 140, 248, 0.38);
+            border-radius: var(--radius);
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+            z-index: 100;
             overflow: hidden;
         }
+        .ai-corner.minimized .ai-content { display: none; }
+        .ai-header { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; background: rgba(99, 102, 241, 0.14); border-bottom: 1px solid var(--border); cursor: pointer; }
+        .ai-title { font-weight: 700; font-size: 12.5px; color: #c7d2fe; }
+        .ai-content { padding: 12px 14px; max-height: 280px; overflow-y: auto; font-size: 12px; }
+        .ai-item { padding: 2px 0; font-size: 11.5px; }
+        .ai-threat { color: #fda4af; }
+        .ai-insight { color: #a7f3d0; }
 
-        .ai-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 10px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #004444;
-            cursor: pointer;
+        .empty-state { text-align: center; padding: 34px 16px; color: var(--text-3); font-size: 12.5px; }
+
+        @media (max-width: 920px) {
+            .shell { grid-template-columns: 1fr; }
+            .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); padding: 12px; }
+            .nav-group { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+            .nav-label { width: 100%; }
+            .sidebar-footer { display: none; }
         }
 
-        .ai-title {
-            color: #00ffff;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        .ai-toggle {
-            color: #00ffff;
-            cursor: pointer;
-            font-size: 18px;
-        }
-
-        .ai-content {
-            font-size: 11px;
-        }
-
-        .ai-summary {
-            color: #00ff00;
-            margin-bottom: 10px;
-            line-height: 1.4;
-        }
-
-        .ai-section {
-            margin-bottom: 8px;
-        }
-
-        .ai-section-title {
-            color: #ffff00;
-            font-weight: bold;
-            margin-bottom: 5px;
-        }
-
-        .ai-item {
-            color: #00aa00;
-            padding: 3px 0;
-            padding-left: 10px;
-        }
-
-        .ai-threat {
-            color: #ff0000;
-        }
-
-        .ai-insight {
-            color: #00ff00;
-        }
-
-        .ai-status {
-            color: #888888;
-            font-size: 10px;
-            text-align: right;
-            margin-top: 5px;
-        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 999px; }
     </style>
 </head>
 
 <body>
-    <div class="container">
-        <header>
-            <h1>▓▓▓ ADVANCED NETWORK MONITOR ▓▓▓</h1>
-            <p class="subtitle">
-                &gt; Complete network analysis and deep packet inspection <span class="blink">_</span>
-                <span id="captureStatus" style="float: right; color: #00ff00; font-weight: bold;">
-                    ● LIVE CAPTURE ACTIVE
-                </span>
-                <span id="updateIndicator" style="float: right; margin-right: 20px; color: #00ff00; font-size: 10px;">
-                    ⟳ Updating...
-                </span>
-            </p>
-        </header>
+    <div class="shell">
+        <!-- Left Navigation Rail -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-name">NetMon</div>
+                    <div class="brand-tag">Security &amp; Traffic Console</div>
+                </div>
+            </div>
 
-        <!-- Statistics Grid -->
-        <div class="grid">
-            <div class="stat-card">
-                <div class="stat-label">TOTAL PACKETS</div>
-                <div class="stat-value" id="totalPackets">0</div>
+            <div class="nav-group">
+                <div class="nav-label">Monitor</div>
+                <div class="nav-item active" data-view="overview" onclick="showView('overview')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+                    <span>Overview</span>
+                </div>
+                <div class="nav-item" data-view="activity" onclick="showView('activity')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                    <span>Live Activity</span>
+                    <span class="nav-badge" id="navActivityCount">0</span>
+                </div>
+                <div class="nav-item" data-view="secrets" onclick="showView('secrets')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>Secret Audit</span>
+                    <span class="nav-badge ok" id="navSecretBadge">Clear</span>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">TOTAL BYTES</div>
-                <div class="stat-value" id="totalBytes">0</div>
+
+            <div class="nav-group">
+                <div class="nav-label">Network</div>
+                <div class="nav-item" data-view="devices" onclick="showView('devices')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                    <span>Devices</span>
+                    <span class="nav-badge" id="navDeviceCount">0</span>
+                </div>
+                <div class="nav-item" data-view="connections" onclick="showView('connections')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                    <span>Connections</span>
+                </div>
+                <div class="nav-item" data-view="packets" onclick="showView('packets')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+                    <span>Packets</span>
+                </div>
+                <div class="nav-item" data-view="sites" onclick="showView('sites')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                    <span>Sites &amp; DNS</span>
+                </div>
+                <div class="nav-item" data-view="http" onclick="showView('http')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                    <span>Cleartext HTTP</span>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">PACKETS/SEC</div>
-                <div class="stat-value" id="packetsPerSec">0</div>
+
+            <div class="nav-group">
+                <div class="nav-label">Tools</div>
+                <div class="nav-item" data-view="pcap" onclick="showView('pcap')">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                    <span>PCAP Lab</span>
+                </div>
+                <div class="nav-item" data-view="history" onclick="showView('history');loadHistory()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                    <span>History</span>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">BANDWIDTH</div>
-                <div class="stat-value" id="bandwidth">0</div>
+
+            <div class="sidebar-footer">
+                <div class="posture-mini" onclick="showView('secrets')">
+                    <div class="posture-mini-top">
+                        <span style="font-size:11.5px;font-weight:600;color:var(--text-1);">Hygiene Posture</span>
+                        <span class="grade-pill" id="sidebarGrade">A+</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--text-3);" id="sidebarEncText">100% encrypted app traffic</div>
+                    <div class="mini-bar"><div class="mini-bar-fill" id="sidebarEncBar"></div></div>
+                </div>
             </div>
-            <div class="stat-card">
-                <div class="stat-label">DEVICES</div>
-                <div class="stat-value" id="deviceCount">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">CONNECTIONS</div>
-                <div class="stat-value" id="connectionCount">0</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">UPTIME</div>
-                <div class="stat-value" id="uptime">0s</div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-label">ALERTS</div>
-                <div class="stat-value" id="alertCount">0</div>
-            </div>
-            <div class="stat-card" id="errorCard" title="Packets that failed to decode (details in the log)">
-                <div class="stat-label">DECODE ERRORS</div>
-                <div class="stat-value" id="errorCount">0</div>
-            </div>
+        </aside>
+
+        <!-- Main Workspace -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="page-heading">
+                    <h2 id="viewTitle">Overview</h2>
+                    <p id="viewSub">Real-time network telemetry, protocol analytics &amp; cleartext hygiene</p>
+                </div>
+
+                <div class="topbar-actions">
+                    <div class="search-wrap">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input type="text" id="globalFilter" placeholder="Filter IPs, domains, protocols..." oninput="applyFilter()">
+                        <span class="kbd">/</span>
+                    </div>
+                    <button class="icon-btn" id="pauseBtn" onclick="togglePause()">Pause</button>
+                    <div class="pill pill-live" id="captureStatusPill">
+                        <span class="dot dot-pulse"></span>
+                        <span id="captureStatus">Connecting...</span>
+                    </div>
+                </div>
+            </header>
+
+            <main class="content">
+                <!-- OVERVIEW BENTO VIEW -->
+                <section id="view-overview" class="view active">
+                    <div class="kpi-row">
+                        <div class="kpi-card">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Throughput</span>
+                                <div class="kpi-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+                            </div>
+                            <div class="kpi-val" id="bandwidth">0 B/s</div>
+                            <div class="kpi-sub"><span id="packetsPerSec">0</span> pkt/s · <span id="totalBytes">0 B</span> total</div>
+                        </div>
+                        <div class="kpi-card clickable" onclick="showView('devices')">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Active Fleet</span>
+                                <div class="kpi-icon indigo"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+                            </div>
+                            <div class="kpi-val"><span id="deviceCount">0</span> <span style="font-size:13px;font-weight:500;color:var(--text-3);">devices</span></div>
+                            <div class="kpi-sub"><span id="connectionCount">0</span> flows · <span id="uptime">0s</span> up</div>
+                        </div>
+                        <div class="kpi-card clickable" onclick="showView('secrets')">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Encryption Hygiene</span>
+                                <div class="kpi-icon emerald" id="hygieneKpiIcon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+                            </div>
+                            <div class="kpi-val"><span id="kpiGrade">A+</span> <span style="font-size:13px;font-weight:500;color:var(--text-2);" id="kpiEncPct">100%</span></div>
+                            <div class="kpi-sub" id="kpiLeakSub">0 cleartext leaks detected</div>
+                        </div>
+                        <div class="kpi-card" id="errorCard">
+                            <div class="kpi-head">
+                                <span class="kpi-label">Security Alerts</span>
+                                <div class="kpi-icon rose"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+                            </div>
+                            <div class="kpi-val" id="alertCount">0</div>
+                            <div class="kpi-sub"><span id="totalPackets">0</span> pkts · <span id="errorCount">0</span> errs</div>
+                        </div>
+                    </div>
+
+                    <div class="bento-charts">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Live Traffic Throughput</div>
+                                <div class="chart-legend">
+                                    <span><span class="legend-dot" style="background:#38bdf8;"></span>Packets/s</span>
+                                    <span><span class="legend-dot" style="background:#818cf8;"></span>KB/s</span>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div class="chart-wrap">
+                                    <svg id="trafficChart" class="chart-svg" viewBox="0 0 700 200" preserveAspectRatio="none"></svg>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Protocol Mix</div>
+                                <button class="link-btn" onclick="showView('packets')">Packets →</button>
+                            </div>
+                            <div class="card-body">
+                                <div class="donut-layout">
+                                    <div class="donut-wrap">
+                                        <svg id="protocolDonut" viewBox="0 0 160 160" width="156" height="156"></svg>
+                                        <div class="donut-center">
+                                            <strong id="donutTotal">0</strong>
+                                            <span>packets</span>
+                                        </div>
+                                    </div>
+                                    <div class="donut-legend" id="donutLegend">
+                                        <div class="empty-state" style="padding:10px;">Waiting for traffic...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bento-ops">
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Live Activity Stream</div>
+                                <button class="link-btn" onclick="showView('activity')">Full feed →</button>
+                            </div>
+                            <div class="card-body">
+                                <div id="overviewActivity" class="scroll-list">
+                                    <div class="empty-state">Waiting for network activity...</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header">
+                                <div class="card-title">Security Alerts <span class="badge badge-rose" id="alertBadge">0</span></div>
+                                <div class="sev-filters">
+                                    <button class="sev-btn active" onclick="setSeverityFilter('all', this)">All</button>
+                                    <button class="sev-btn" onclick="setSeverityFilter('high', this)">High</button>
+                                    <button class="sev-btn" onclick="setSeverityFilter('medium', this)">Med</button>
+                                    <button class="sev-btn" onclick="setSeverityFilter('low', this)">Low</button>
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <div id="alertsContainer" class="scroll-list">
+                                    <div class="empty-state">No security alerts detected.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- ACTIVITY VIEW -->
+                <section id="view-activity" class="view">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Full Live Activity Stream</div>
+                            <span class="badge" id="activityCount">0 events</span>
+                        </div>
+                        <div class="card-body">
+                            <div id="activityStreamContainer" class="scroll-list tall">
+                                <div class="empty-state">Waiting for activity...</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- SECRET AUDIT VIEW -->
+                <section id="view-secrets" class="view">
+                    <div class="audit-hero" id="auditHero">
+                        <div class="gauge-wrap">
+                            <svg viewBox="0 0 140 140" width="140" height="140">
+                                <circle cx="70" cy="70" r="56" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="11"/>
+                                <circle id="hygieneRing" cx="70" cy="70" r="56" fill="none" stroke="#10b981" stroke-width="11"
+                                        stroke-linecap="round" stroke-dasharray="351.86" stroke-dashoffset="0"
+                                        transform="rotate(-90 70 70)"/>
+                            </svg>
+                            <div class="gauge-center">
+                                <span class="gauge-grade" id="auditGrade" style="color:#34d399;">A+</span>
+                                <span class="gauge-pct" id="auditEncPct">100% TLS</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h3 id="hygieneTitle" style="font-size:18px;font-weight:700;margin-bottom:6px;">All Clear — No Cleartext Secret Exposures Detected</h3>
+                            <p style="color:var(--text-2);font-size:12.5px;margin-bottom:14px;">
+                                Continuous defensive inspection across unencrypted protocols and payloads. Raw secret and password values are <strong>never stored or displayed</strong> — only flow metadata, redacted indicators, and remediation steps.
+                            </p>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <a class="icon-btn primary" href="/api/audit/report">Download Redacted Report (.md)</a>
+                                <a class="icon-btn" href="/api/audit/report?format=json" target="_blank">Export JSON</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Redacted Cleartext Exposure Findings</div>
+                            <span class="badge badge-emerald" id="secretListBadge">0 findings</span>
+                        </div>
+                        <div class="card-body">
+                            <div id="secretLeaksContainer">
+                                <div class="empty-state">No cleartext credentials, API keys, or tokens detected.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Active Cleartext Audit Coverage</div>
+                            <span class="badge badge-sky">Redacted-by-Design</span>
+                        </div>
+                        <div class="card-body">
+                            <p style="color:var(--text-2);font-size:12px;">
+                                Encrypted protocols (HTTPS/TLS, SSH, WireGuard, DoH/DoT, IMAPS, SMTPS) are protected in transit and cannot be passively read. The detector actively monitors all unencrypted traffic for:
+                            </p>
+                            <div class="coverage-grid" id="coverageGrid"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- DEVICES VIEW -->
+                <section id="view-devices" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Top Talkers by Bandwidth</div></div>
+                        <div class="card-body" id="topTalkersContainer"><div class="empty-state">No bandwidth data yet.</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Discovered Network Devices</div></div>
+                        <div class="card-body"><div id="devicesContainer" class="device-grid"><div class="empty-state">No devices detected.</div></div></div>
+                    </div>
+                </section>
+
+                <!-- CONNECTIONS VIEW -->
+                <section id="view-connections" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Top Active Connections</div></div>
+                        <div class="card-body table-wrap" id="connectionsContainer"><div class="empty-state">No active connections.</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Top Destination Ports</div></div>
+                        <div class="card-body" id="portsChart"><div class="empty-state">No port data yet.</div></div>
+                    </div>
+                </section>
+
+                <!-- PACKETS VIEW -->
+                <section id="view-packets" class="view">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">Recent Captured Packets</div>
+                            <span class="badge">Click any packet to inspect</span>
+                        </div>
+                        <div class="card-body" id="packetsContainer"><div class="empty-state">No packets captured yet.</div></div>
+                    </div>
+                </section>
+
+                <!-- SITES & DNS VIEW -->
+                <section id="view-sites" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Visited Sites (DNS &amp; TLS SNI)</div></div>
+                        <div class="card-body table-wrap" id="visitedSitesContainer"><div class="empty-state">No visited sites yet.</div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">DNS Queries by Device</div></div>
+                        <div class="card-body" id="dnsContainer"><div class="empty-state">No DNS queries captured yet.</div></div>
+                    </div>
+                </section>
+
+                <!-- HTTP VIEW -->
+                <section id="view-http" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Unencrypted HTTP Requests</div></div>
+                        <div class="card-body" id="httpContainer"><div class="empty-state">No cleartext HTTP requests captured yet.</div></div>
+                    </div>
+                </section>
+
+                <!-- PCAP LAB VIEW -->
+                <section id="view-pcap" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">PCAP Deep Analysis Lab</div></div>
+                        <div class="card-body">
+                            <div class="pcap-drop" id="pcapDrop">Drop a <strong>.pcap / .pcapng</strong> file here or select one below</div>
+                            <div class="controls-row">
+                                <input class="input" type="file" id="pcapFile" accept=".pcap,.pcapng,.cap,.dmp">
+                                <label style="color:var(--text-2);font-size:12px;"><input type="checkbox" id="pcapSkipPackets"> Skip per-packet decode</label>
+                                <label style="color:var(--text-2);font-size:12px;"><input type="checkbox" id="pcapNoHex"> No hex dump</label>
+                                <input class="input" type="text" id="pcapBpf" placeholder="BPF filter (e.g. tcp port 80)" size="22">
+                                <input class="input" type="text" id="pcapDfilter" placeholder="Display filter" size="20">
+                                <button class="icon-btn primary" id="pcapAnalyzeBtn" onclick="analyzePcap()">Analyze PCAP</button>
+                            </div>
+                            <div class="controls-row">
+                                <a class="icon-btn" href="/api/export.pcap">Export Live (.pcap)</a>
+                                <button class="icon-btn" onclick="analyzeLive()">Analyze Live Buffer</button>
+                                <a class="icon-btn" id="pcapDownload" style="display:none">Download Report (.txt)</a>
+                                <a class="icon-btn" id="pcapOpenRaw" target="_blank" style="display:none">Open Raw</a>
+                                <input class="input" type="text" id="pcapSearch" placeholder="Find in report..." size="22" onkeydown="if(event.key==='Enter')searchReport()">
+                                <button class="icon-btn" onclick="searchReport()">Find</button>
+                                <button class="icon-btn primary" id="pcapAiBtn" style="display:none" onclick="aiReport()">AI Assessment</button>
+                                <span id="pcapStatus" style="color:var(--amber);font-size:12px;"></span>
+                            </div>
+                            <div class="pcap-progress" id="pcapProgress"><div></div><span></span></div>
+                            <div class="pcap-jobs" id="pcapJobs"></div>
+                            <div id="pcapAi"></div>
+                            <pre id="pcapReport">No capture analyzed yet.</pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- HISTORY VIEW -->
+                <section id="view-history" class="view">
+                    <div class="card">
+                        <div class="card-header"><div class="card-title">Persistent History (SQLite)</div></div>
+                        <div class="card-body">
+                            <div class="controls-row">
+                                <select id="histType" onchange="loadHistory()">
+                                    <option value="alerts">Alerts</option>
+                                    <option value="dns">DNS Queries</option>
+                                    <option value="http">HTTP Requests</option>
+                                    <option value="devices">Devices</option>
+                                    <option value="sites">Visited Sites</option>
+                                </select>
+                                <input class="input" type="text" id="histQuery" placeholder="Search history..." size="30" onkeydown="if(event.key==='Enter')loadHistory()">
+                                <button class="icon-btn primary" onclick="loadHistory()">Search</button>
+                                <span id="histStatus" style="color:var(--text-2);font-size:12px;"></span>
+                            </div>
+                            <div id="histContainer" class="table-wrap" style="max-height:600px;overflow:auto;"></div>
+                        </div>
+                    </div>
+                </section>
+            </main>
         </div>
 
-        <!-- Main Layout: Left Sidebar + Right Content -->
-        <div class="main-layout">
-            <!-- LEFT SIDEBAR: Security Alerts -->
-            <div class="left-sidebar">
-                <div class="alerts-section">
-                    <div class="section-title">
-                        ⚠ SECURITY ALERTS
-                        <span class="alert-count-badge" id="alertBadge">0</span>
-                    </div>
-                    <div id="alertsContainer">
-                        <div style="color: #888888; font-size: 11px; text-align: center; padding: 20px;">
-                            No alerts yet...
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- RIGHT CONTENT: Main Dashboard -->
-            <div class="right-content">
-                <!-- Tabs -->
-                <div class="tabs">
-                    <div class="tab active" onclick="showTab('activity')">ACTIVITY</div>
-                    <div class="tab" onclick="showTab('devices')">DEVICES</div>
-                    <div class="tab" onclick="showTab('connections')">CONNECTIONS</div>
-                    <div class="tab" onclick="showTab('protocols')">PROTOCOLS</div>
-                    <div class="tab" onclick="showTab('packets')">PACKETS</div>
-                    <div class="tab" onclick="showTab('sites')">SITES</div>
-                    <div class="tab" onclick="showTab('dns')">DNS</div>
-                    <div class="tab" onclick="showTab('http')">HTTP</div>
-                    <div class="tab" onclick="showTab('pcap')">PCAP ANALYSIS</div>
-                    <div class="tab" onclick="showTab('history');loadHistory()">HISTORY</div>
-                </div>
-
-                <!-- Activity Stream Tab (Default) -->
-                <div id="activity-tab" class="tab-content active">
-                    <div class="section">
-                        <div class="section-title">▓ LIVE ACTIVITY STREAM - What Everyone Is Doing Right Now</div>
-                        <p style="color: #666; font-size: 10px; margin-bottom: 10px;">Real-time human-readable activity feed showing what each device is doing: browsing, streaming, messaging, gaming, etc.</p>
-                        <div id="activityStreamContainer" style="max-height: 600px; overflow-y: auto;">
-                            <div style="color: #666; text-align: center; padding: 20px;">Waiting for activity... Activities will appear as devices access services.</div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Devices Tab -->
-                <div id="devices-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ TOP TALKERS (BY BANDWIDTH)</div>
-                        <div id="topTalkersContainer"></div>
-                    </div>
-
-                    <div class="section">
-                        <div class="section-title">▓ ALL DEVICES</div>
-                        <div id="devicesContainer"></div>
-                    </div>
-                </div>
-
-                <!-- Connections Tab -->
-                <div id="connections-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ TOP CONNECTIONS</div>
-                        <div id="connectionsContainer"></div>
-                    </div>
-                </div>
-
-                <!-- Protocols Tab -->
-                <div id="protocols-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ PROTOCOL DISTRIBUTION</div>
-                        <div id="protocolsChart"></div>
-                    </div>
-
-                    <div class="section">
-                        <div class="section-title">▓ TOP PORTS</div>
-                        <div id="portsChart"></div>
-                    </div>
-                </div>
-
-                <!-- Packets Tab -->
-                <div id="packets-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ RECENT PACKETS</div>
-                        <div id="packetsContainer"></div>
-                    </div>
-                </div>
-
-                <!-- Sites Tab -->
-                <div id="sites-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ VISITED SITES (DNS & SNI)</div>
-                        <div id="visitedSitesContainer"></div>
-                    </div>
-                </div>
-
-                <!-- DNS Tab -->
-                <div id="dns-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ DNS QUERIES BY DEVICE</div>
-                        <div id="dnsContainer"></div>
-                    </div>
-                </div>
-
-                <!-- PCAP Tab -->
-                <div id="pcap-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ PCAP ANALYSIS - EVERYTHING AS RAW TEXT</div>
-                        <div class="pcap-drop" id="pcapDrop">Drop a .pcap / .pcapng file here or choose one below</div>
-                        <div class="pcap-controls">
-                            <input type="file" id="pcapFile" accept=".pcap,.pcapng,.cap,.dmp">
-                            <label><input type="checkbox" id="pcapSkipPackets"> skip per-packet decode (faster)</label>
-                            <label><input type="checkbox" id="pcapNoHex"> no hex in packets</label>
-                            <input type="text" id="pcapBpf" placeholder="BPF filter e.g. tcp port 80" size="24">
-                            <input type="text" id="pcapDfilter" placeholder="Wireshark display filter" size="24">
-                            <button class="pcap-btn" id="pcapAnalyzeBtn" onclick="analyzePcap()">ANALYZE</button>
-                        </div>
-                        <div class="pcap-controls">
-                            <a class="pcap-btn" href="/api/export.pcap">EXPORT LIVE CAPTURE (.pcap)</a>
-                            <button class="pcap-btn" onclick="analyzeLive()">ANALYZE LIVE CAPTURE</button>
-                            <a class="pcap-btn" id="pcapDownload" style="display:none">DOWNLOAD REPORT (.txt)</a>
-                            <a class="pcap-btn" id="pcapOpenRaw" target="_blank" style="display:none">OPEN RAW TEXT</a>
-                            <input type="text" id="pcapSearch" placeholder="find in report..." size="24" onkeydown="if(event.key==='Enter')searchReport()">
-                            <button class="pcap-btn" onclick="searchReport()">FIND</button>
-                            <button class="pcap-btn" id="pcapAiBtn" style="display:none" onclick="aiReport()">AI ASSESSMENT</button>
-                            <span id="pcapStatus" style="color:#ffff00;font-size:12px;"></span>
-                        </div>
-                        <div class="pcap-progress" id="pcapProgress"><div></div><span></span></div>
-                        <div class="pcap-jobs" id="pcapJobs"></div>
-                        <div id="pcapAi"></div>
-                        <pre id="pcapReport">No capture analyzed yet.</pre>
-                    </div>
-                </div>
-
-                <div id="history-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ HISTORY (saved across restarts)</div>
-                        <div class="pcap-controls">
-                            <select id="histType" onchange="loadHistory()">
-                                <option value="alerts">alerts</option><option value="dns">DNS queries</option>
-                                <option value="http">HTTP</option><option value="devices">devices</option><option value="sites">sites</option>
-                            </select>
-                            <input type="text" id="histQuery" placeholder="search..." size="30" onkeydown="if(event.key==='Enter')loadHistory()">
-                            <button class="pcap-btn" onclick="loadHistory()">SEARCH</button>
-                            <span id="histStatus" style="color:#ffff00;font-size:12px;"></span>
-                        </div>
-                        <div id="histContainer" style="max-height:600px;overflow:auto;"></div>
-                    </div>
-                </div>
-
-                <!-- HTTP Tab -->
-                <div id="http-tab" class="tab-content">
-                    <div class="section">
-                        <div class="section-title">▓ HTTP REQUESTS</div>
-                        <div id="httpContainer"></div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="last-update">
-            &gt; Last update: <span id="lastUpdate">-</span>
-        </div>
-
-        <!-- AI Analysis Corner -->
-        <div class="ai-corner" id="aiCorner">
+        <!-- Floating AI Analysis Drawer -->
+        <div class="ai-corner minimized" id="aiCorner">
             <div class="ai-header" onclick="toggleAI()">
-                <div class="ai-title">🤖 AI ANALYSIS</div>
-                <div class="ai-toggle" id="aiToggle">−</div>
+                <div class="ai-title">✦ AI Traffic Analysis</div>
+                <div id="aiToggle" style="color:var(--text-2);font-size:16px;">+</div>
             </div>
-            <div class="ai-content" id="aiContent">
-                <div class="ai-summary" id="aiSummary">Initializing AI analysis...</div>
-                <div class="ai-section" id="aiThreats" style="display:none;">
-                    <div class="ai-section-title">⚠ THREATS</div>
+            <div class="ai-content">
+                <div id="aiSummary" style="margin-bottom:10px;color:var(--text-1);">Initializing AI analysis...</div>
+                <div id="aiThreats" style="display:none;margin-bottom:8px;">
+                    <div style="font-size:10.5px;font-weight:700;color:var(--text-2);text-transform:uppercase;margin-bottom:3px;">Threats</div>
                     <div id="aiThreatsList"></div>
                 </div>
-                <div class="ai-section" id="aiInsights" style="display:none;">
-                    <div class="ai-section-title">💡 INSIGHTS</div>
+                <div id="aiInsights" style="display:none;margin-bottom:8px;">
+                    <div style="font-size:10.5px;font-weight:700;color:var(--text-2);text-transform:uppercase;margin-bottom:3px;">Insights</div>
                     <div id="aiInsightsList"></div>
                 </div>
-                <div class="ai-status" id="aiStatus">Last updated: Never</div>
+                <div id="aiStatus" style="color:var(--text-3);font-size:10.5px;text-align:right;">Last updated: Never</div>
             </div>
         </div>
     </div>
@@ -1007,15 +1339,41 @@
         const API_URL = '/api/full-stats';
         const AI_API_URL = '/api/ai-analysis';
         const REFRESH_INTERVAL = 2000;
-        let packetCache = [], lastPacketId = -1, lastTotal = 0;
-        const AI_REFRESH_INTERVAL = 30000; // 30 seconds
-        let currentTab = 'activity';
+        const AI_REFRESH_INTERVAL = 30000;
 
-        // Everything shown in the dashboard comes from sniffed packets, so escape it before using innerHTML
+        const VIEW_META = {
+            overview: ['Overview', 'Real-time network telemetry, protocol analytics & cleartext hygiene'],
+            activity: ['Live Activity Stream', 'Human-readable feed of services, URLs, and DNS lookups across devices'],
+            secrets: ['Secret & Encryption Audit', 'Redacted cleartext credential leak detection and encryption posture'],
+            devices: ['Devices & Bandwidth', 'Discovered hosts, MAC vendors, and top talkers'],
+            connections: ['Connections & Ports', 'Active IP flows, protocols, and destination port breakdown'],
+            packets: ['Packet Inspector', 'Live packet buffer — click any packet for deep header and hex inspection'],
+            sites: ['Sites & DNS', 'Observed domains via TLS SNI and DNS queries by client'],
+            http: ['Cleartext HTTP', 'Unencrypted HTTP requests observed on the wire'],
+            pcap: ['PCAP Lab', 'Upload or snapshot PCAP files for full deep-dive text and AI reports'],
+            history: ['Persistent History', 'Searchable SQLite archive across restarts']
+        };
+
+        let packetCache = [];
+        let lastPacketId = -1;
+        let lastTotal = 0;
+        let severityFilter = 'all';
+        let paused = false;
+        let lastData = null;
+
+        // Rolling live telemetry history for the SVG throughput chart
+        const MAX_POINTS = 40;
+        const ppsSeries = [];
+        const kbpsSeries = [];
+        let prevTotalPackets = null;
+        let prevTotalBytes = null;
+        let prevSampleTime = null;
+
         function escapeHtml(v) {
             return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/`/g, '&#96;');
         }
+
         function deepEscape(v) {
             if (typeof v === 'string') return escapeHtml(v);
             if (Array.isArray(v)) return v.map(deepEscape);
@@ -1027,82 +1385,48 @@
             return v;
         }
 
-        // Toggle packet details visibility
-        function togglePacketDetails(pktId) {
-            const details = document.getElementById(pktId);
-            if (details) {
-                details.style.display = details.style.display === 'none' ? 'block' : 'none';
-            }
+        function showView(name) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.toggle('active', el.dataset.view === name));
+            document.querySelectorAll('.view').forEach(el => el.classList.toggle('active', el.id === 'view-' + name));
+            const [t, s] = VIEW_META[name] || ['NetMon', ''];
+            document.getElementById('viewTitle').textContent = t;
+            document.getElementById('viewSub').textContent = s;
+        }
+
+        function togglePause() {
+            paused = !paused;
+            const btn = document.getElementById('pauseBtn');
+            btn.textContent = paused ? 'Resume' : 'Pause';
+            btn.classList.toggle('primary', paused);
         }
 
         function toggleAI() {
-            const corner = document.getElementById('aiCorner');
-            const toggle = document.getElementById('aiToggle');
-            corner.classList.toggle('minimized');
-            toggle.textContent = corner.classList.contains('minimized') ? '+' : '−';
+            const c = document.getElementById('aiCorner');
+            c.classList.toggle('minimized');
+            document.getElementById('aiToggle').textContent = c.classList.contains('minimized') ? '+' : '−';
         }
 
-        async function fetchAIAnalysis() {
-            try {
-                const response = await fetch(AI_API_URL, {
-                    cache: 'no-store'
-                });
-                if (!response.ok) return;
-
-                const data = await response.json();
-
-                // Update summary
-                document.getElementById('aiSummary').textContent = data.summary;
-
-                // Update threats
-                if (data.threats && data.threats.length > 0) {
-                    document.getElementById('aiThreats').style.display = 'block';
-                    let threatsHtml = '';
-                    data.threats.forEach(threat => {
-                        threatsHtml += `<div class="ai-item ai-threat">• ${escapeHtml(threat)}</div>`;
-                    });
-                    document.getElementById('aiThreatsList').innerHTML = threatsHtml;
-                } else {
-                    document.getElementById('aiThreats').style.display = 'none';
-                }
-
-                // Update insights
-                if (data.insights && data.insights.length > 0) {
-                    document.getElementById('aiInsights').style.display = 'block';
-                    let insightsHtml = '';
-                    data.insights.forEach(insight => {
-                        insightsHtml += `<div class="ai-item ai-insight">• ${escapeHtml(insight)}</div>`;
-                    });
-                    document.getElementById('aiInsightsList').innerHTML = insightsHtml;
-                } else {
-                    document.getElementById('aiInsights').style.display = 'none';
-                }
-
-                // Update status
-                if (data.last_update) {
-                    const updateTime = new Date(data.last_update).toLocaleTimeString();
-                    document.getElementById('aiStatus').textContent = `Last updated: ${updateTime}`;
-                }
-            } catch (error) {
-                console.error('AI analysis error:', error);
-            }
+        function setSeverityFilter(sev, btn) {
+            severityFilter = sev;
+            document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            if (lastData) renderAlerts(lastData.alerts || []);
         }
 
-        function showTab(tabName) {
-            currentTab = tabName;
-            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
-            document.querySelectorAll('.tab').forEach(tab => {
-                if ((tab.getAttribute('onclick') || '').includes(`'${tabName}'`)) tab.classList.add('active');
-            });
-            document.getElementById(tabName + '-tab').classList.add('active');
+        function applyFilter() {
+            if (lastData) updateDashboard(lastData);
+        }
+
+        function matchesFilter(text) {
+            const q = (document.getElementById('globalFilter').value || '').trim().toLowerCase();
+            return !q || String(text || '').toLowerCase().includes(q);
         }
 
         function formatBytes(bytes) {
-            if (bytes === 0) return '0 B';
+            if (!bytes) return '0 B';
             const k = 1024;
-            const sizes = ['B', 'KB', 'MB', 'GB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
             return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
         }
 
@@ -1110,408 +1434,483 @@
             const h = Math.floor(seconds / 3600);
             const m = Math.floor((seconds % 3600) / 60);
             const s = Math.floor(seconds % 60);
-            return h > 0 ? `${h}h ${m}m ${s}s` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+            return h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+        }
+
+        function getProtoColor(proto) {
+            const c = {
+                'HTTPS': '#10b981', 'HTTP': '#f59e0b', 'DNS': '#38bdf8', 'TCP': '#818cf8',
+                'UDP': '#22d3ee', 'QUIC': '#fb923c', 'WireGuard': '#a78bfa', 'ICMP': '#f43f5e',
+                'ARP': '#94a3b8', 'OpenVPN': '#34d399', 'IPSec': '#f472b6'
+            };
+            return c[proto] || '#64748b';
         }
 
         function getCategoryColor(cat) {
-            const colors = {
-                'Social': '#ff00ff',
-                'Streaming': '#ff9900',
-                'Messaging': '#00ff00',
-                'Gaming': '#ff0000',
-                'Tech': '#00ffff',
-                'Email': '#ffff00',
-                'Shopping': '#ff6600',
-                'Finance': '#00ff99',
-                'Crypto': '#f7931a',
-                'Banking': '#00cc66',
-                'News': '#6699ff',
-                'Cloud': '#66ccff',
-                'Dev': '#9966ff',
-                'AI': '#ff66cc',
-                'Education': '#66ff99',
-                'Adult': '#ff3366',
-                'VPN': '#33cccc',
-                'Privacy': '#9999ff',
-                'Food': '#ff9966',
-                'Travel': '#66cccc',
-                'Dating': '#ff6699',
-                'Health': '#66ff66',
-                'IoT': '#cc99ff',
-                'Navigation': '#99ccff',
-                'Productivity': '#ccff66',
-                'Remote': '#ff99cc',
-                'FileTransfer': '#99ff99',
-                'FileShare': '#99ffcc',
-                'Database': '#cc66ff',
-                'VoIP': '#66ffcc',
-                'System': '#999999',
-                'Web': '#00ccff',
-                'Infrastructure': '#cccccc'
+            const c = {
+                'Social': '#e879f9', 'Streaming': '#fb923c', 'Messaging': '#34d399', 'Gaming': '#f43f5e',
+                'Tech': '#38bdf8', 'Email': '#facc15', 'Finance': '#2dd4bf', 'Cloud': '#38bdf8',
+                'Dev': '#a78bfa', 'AI': '#f472b6', 'VPN': '#22d3ee', 'Web': '#38bdf8', 'DNS': '#818cf8'
             };
-            return colors[cat] || '#888888';
+            return c[cat] || '#64748b';
+        }
+
+        function renderTrafficChart() {
+            const svg = document.getElementById('trafficChart');
+            const W = 700, H = 200, padL = 42, padR = 12, padT = 14, padB = 22;
+            const plotW = W - padL - padR, plotH = H - padT - padB;
+            const n = Math.max(ppsSeries.length, 2);
+            const maxVal = Math.max(10, ...ppsSeries, ...kbpsSeries);
+
+            let grid = '';
+            for (let i = 0; i <= 4; i++) {
+                const y = padT + (plotH * i) / 4;
+                const val = Math.round(maxVal * (1 - i / 4));
+                grid += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.1)" stroke-dasharray="3 4"/>`;
+                grid += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10" font-family="monospace">${val}</text>`;
+            }
+
+            function buildPath(series) {
+                if (!series.length) return { line: '', area: '' };
+                const pts = series.map((v, i) => {
+                    const x = padL + (i / Math.max(series.length - 1, 1)) * plotW;
+                    const y = padT + plotH - (Math.min(v, maxVal) / maxVal) * plotH;
+                    return [x.toFixed(1), y.toFixed(1)];
+                });
+                const line = 'M ' + pts.map(p => p.join(' ')).join(' L ');
+                const area = `${line} L ${pts[pts.length - 1][0]} ${(padT + plotH).toFixed(1)} L ${pts[0][0]} ${(padT + plotH).toFixed(1)} Z`;
+                return { line, area };
+            }
+
+            const p1 = buildPath(ppsSeries);
+            const p2 = buildPath(kbpsSeries);
+
+            svg.innerHTML = `
+                <defs>
+                    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.32"/>
+                        <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0"/>
+                    </linearGradient>
+                    <linearGradient id="gIndigo" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#818cf8" stop-opacity="0.22"/>
+                        <stop offset="100%" stop-color="#818cf8" stop-opacity="0.0"/>
+                    </linearGradient>
+                </defs>
+                ${grid}
+                ${p2.area ? `<path d="${p2.area}" fill="url(#gIndigo)"/>` : ''}
+                ${p1.area ? `<path d="${p1.area}" fill="url(#gSky)"/>` : ''}
+                ${p2.line ? `<path d="${p2.line}" fill="none" stroke="#818cf8" stroke-width="2" stroke-linejoin="round"/>` : ''}
+                ${p1.line ? `<path d="${p1.line}" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linejoin="round"/>` : ''}
+            `;
+        }
+
+        function renderProtocolDonut(protocols) {
+            const sorted = [...(protocols || [])].sort((a, b) => b.count - a.count);
+            const total = sorted.reduce((s, p) => s + p.count, 0);
+            document.getElementById('donutTotal').textContent = total.toLocaleString();
+
+            const svg = document.getElementById('protocolDonut');
+            const legend = document.getElementById('donutLegend');
+            if (!total) {
+                svg.innerHTML = '<circle cx="80" cy="80" r="58" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="16"/>';
+                legend.innerHTML = '<div class="empty-state" style="padding:10px;">No packets yet</div>';
+                return;
+            }
+
+            const top = sorted.slice(0, 5);
+            const otherCount = sorted.slice(5).reduce((s, p) => s + p.count, 0);
+            if (otherCount > 0) top.push({ name: 'Other', count: otherCount });
+
+            const C = 2 * Math.PI * 58;
+            let offset = 0;
+            svg.innerHTML = top.map(p => {
+                const len = (p.count / total) * C;
+                const seg = `<circle cx="80" cy="80" r="58" fill="none" stroke="${getProtoColor(p.name)}" stroke-width="16"
+                    stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}"
+                    transform="rotate(-90 80 80)"/>`;
+                offset += len;
+                return seg;
+            }).join('');
+
+            legend.innerHTML = top.map(p => {
+                const pct = ((p.count / total) * 100).toFixed(1);
+                return `
+                    <div class="donut-row">
+                        <span style="display:flex;align-items:center;gap:7px;">
+                            <span class="legend-dot" style="background:${getProtoColor(p.name)};margin:0;"></span>
+                            <span>${p.name}</span>
+                        </span>
+                        <span class="mono" style="color:var(--text-2);font-size:11px;">${pct}%</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAlerts(alerts) {
+            const filtered = [...alerts].reverse().filter(a => severityFilter === 'all' || a.severity === severityFilter);
+            document.getElementById('alertBadge').textContent = alerts.length;
+            document.getElementById('alertsContainer').innerHTML = filtered.length ? filtered.map(a => `
+                <div class="alert-card alert-${a.severity}">
+                    <div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;">
+                        <strong style="font-size:12px;">${a.type}</strong>
+                        <span class="mono" style="font-size:10px;color:var(--text-3);">${new Date(a.timestamp).toLocaleTimeString()}</span>
+                    </div>
+                    <div style="font-size:11.5px;color:var(--text-2);word-break:break-word;">${a.message}</div>
+                </div>
+            `).join('') : '<div class="empty-state">No alerts matching this filter.</div>';
+        }
+
+        function renderActivityRows(items) {
+            if (!items.length) return '<div class="empty-state">No matching network activity yet.</div>';
+            return items.map(act => {
+                let details = '';
+                if (act.full_url) details += `<div class="activity-url">${act.full_url}</div>`;
+                if (act.method) details += `<span class="chip">${act.method}</span>`;
+                if (act.dst_ip) details += `<span>→ ${act.dst_ip}</span>`;
+                if (act.bytes) details += `<span>${formatBytes(act.bytes)}</span>`;
+                return `
+                    <div class="activity-item" style="border-left-color:${getCategoryColor(act.category)}">
+                        <div class="activity-row">
+                            <span class="mono" style="font-size:10.5px;color:var(--text-3);">${new Date(act.timestamp).toLocaleTimeString()}</span>
+                            <strong style="color:#7dd3fc;">${act.device}</strong>
+                            <span style="color:var(--text-2);">${act.action}</span>
+                            <strong>${act.service}</strong>
+                            <span class="chip">${act.protocol || 'TCP'}</span>
+                        </div>
+                        ${details ? `<div class="activity-details">${details}</div>` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderHygieneAndSecrets(hygiene, leaks) {
+            const h = hygiene || { grade: 'A+', status: 'clear', encryption_pct: 100, total_leaks: 0, monitored_checks: [] };
+            const totalLeaks = h.total_leaks || leaks.length;
+            const ringColor = h.status === 'action_required' ? '#f43f5e' : h.status === 'warning' ? '#f59e0b' : '#10b981';
+            const cls = h.status === 'action_required' ? 'danger' : h.status === 'warning' ? 'warn' : '';
+
+            // Sidebar & KPI updates
+            const sg = document.getElementById('sidebarGrade');
+            sg.textContent = h.grade;
+            sg.className = 'grade-pill ' + cls;
+            document.getElementById('sidebarEncText').textContent = `${h.encryption_pct}% encrypted app traffic`;
+            document.getElementById('sidebarEncBar').style.width = `${h.encryption_pct}%`;
+
+            document.getElementById('kpiGrade').textContent = h.grade;
+            document.getElementById('kpiGrade').style.color = ringColor;
+            document.getElementById('kpiEncPct').textContent = `${h.encryption_pct}% TLS`;
+            document.getElementById('kpiLeakSub').textContent = totalLeaks === 0
+                ? 'All clear · 0 cleartext leaks'
+                : `${totalLeaks} cleartext exposure${totalLeaks === 1 ? '' : 's'} found`;
+
+            const navBadge = document.getElementById('navSecretBadge');
+            navBadge.textContent = totalLeaks === 0 ? 'Clear' : String(totalLeaks);
+            navBadge.className = 'nav-badge ' + (totalLeaks === 0 ? 'ok' : 'danger');
+
+            // Secret Audit View Hero
+            const C = 2 * Math.PI * 56;
+            const ring = document.getElementById('hygieneRing');
+            ring.setAttribute('stroke', ringColor);
+            ring.setAttribute('stroke-dashoffset', (C * (1 - h.encryption_pct / 100)).toFixed(2));
+            document.getElementById('auditGrade').textContent = h.grade;
+            document.getElementById('auditGrade').style.color = ringColor;
+            document.getElementById('auditEncPct').textContent = `${h.encryption_pct}% TLS`;
+            document.getElementById('auditHero').className = 'audit-hero' + (totalLeaks > 0 ? ' has-leaks' : '');
+            document.getElementById('hygieneTitle').textContent = totalLeaks === 0
+                ? 'All Clear — No Cleartext Secret Exposures Detected'
+                : `${totalLeaks} Cleartext Exposure${totalLeaks === 1 ? '' : 's'} Detected`;
+
+            const listBadge = document.getElementById('secretListBadge');
+            listBadge.textContent = `${leaks.length} findings`;
+            listBadge.className = 'badge ' + (leaks.length === 0 ? 'badge-emerald' : 'badge-rose');
+
+            // Coverage matrix
+            if (h.monitored_checks && h.monitored_checks.length) {
+                document.getElementById('coverageGrid').innerHTML = h.monitored_checks.map(c => `
+                    <div class="coverage-item">
+                        <span style="color:#34d399;font-weight:700;">✓</span>
+                        <span>${c}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Findings list
+            const filtered = [...leaks].reverse().filter(l =>
+                matchesFilter(`${l.kind} ${l.src_ip} ${l.dst_ip} ${l.host} ${l.location} ${l.protocol}`)
+            );
+            document.getElementById('secretLeaksContainer').innerHTML = filtered.length ? filtered.map(l => `
+                <div class="leak-card sev-${l.severity}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                        <div style="display:flex;align-items:center;gap:8px;">
+                            <span class="badge ${l.severity === 'high' ? 'badge-rose' : 'badge-amber'}">${l.severity.toUpperCase()}</span>
+                            <strong>${l.kind}</strong>
+                            <span class="chip">${l.protocol}</span>
+                        </div>
+                        <span class="mono" style="font-size:10.5px;color:var(--text-3);">${l.timestamp ? new Date(l.timestamp).toLocaleTimeString() : ''}</span>
+                    </div>
+                    <div class="mono" style="font-size:11.5px;color:var(--text-2);display:flex;gap:14px;flex-wrap:wrap;">
+                        <span>Src: <strong>${l.src_ip}</strong></span>
+                        <span>Dst: <strong>${l.host || l.dst_ip}${l.dst_port ? ':' + l.dst_port : ''}</strong></span>
+                        <span>Where: <strong>${l.location}</strong></span>
+                    </div>
+                    <div class="leak-redacted">${l.redacted_detail}</div>
+                    <div style="font-size:12px;color:#a7f3d0;">Remediation: ${l.remediation}</div>
+                </div>
+            `).join('') : '<div class="empty-state">No cleartext credentials, API keys, or tokens detected.</div>';
         }
 
         function updateDashboard(data) {
-            // Update stats
+            lastData = data;
+
+            // KPIs
             document.getElementById('totalPackets').textContent = data.stats.total_packets.toLocaleString();
             document.getElementById('totalBytes').textContent = formatBytes(data.stats.total_bytes);
             document.getElementById('packetsPerSec').textContent = Math.round(data.stats.packets_per_second);
             document.getElementById('bandwidth').textContent = formatBytes(data.stats.bytes_per_second) + '/s';
             document.getElementById('deviceCount').textContent = data.devices.length;
+            document.getElementById('navDeviceCount').textContent = data.devices.length;
             document.getElementById('connectionCount').textContent = data.top_connections.length;
             document.getElementById('uptime').textContent = formatTime(data.stats.uptime_seconds);
             document.getElementById('alertCount').textContent = data.alerts.length;
             document.getElementById('errorCount').textContent = data.stats.errors || 0;
-            document.getElementById('errorCard').title = (data.errors || []).slice(-5).map(e => `${e.time} ${e.error} @ ${e.where}\n  ${e.packet}`).join('\n') || 'No decode errors';
 
-            // Alerts
-            document.getElementById('alertBadge').textContent = data.alerts.length;
+            renderTrafficChart();
+            renderProtocolDonut(data.protocols || []);
+            renderAlerts(data.alerts || []);
+            renderHygieneAndSecrets(data.hygiene, data.secret_leaks || []);
 
-            if (data.alerts.length > 0) {
-                let alertsHtml = '';
-                data.alerts.reverse().forEach(alert => {
-                    alertsHtml += `
-                        <div class="alert alert-${alert.severity}">
-                            <span class="alert-time">[${new Date(alert.timestamp).toLocaleTimeString()}]</span>
-                            <span class="alert-type">${alert.type}</span>
-                            <div>${alert.message}</div>
-                        </div>
-                    `;
-                });
-                document.getElementById('alertsContainer').innerHTML = alertsHtml;
-            } else {
-                document.getElementById('alertsContainer').innerHTML = `
-                    <div style="color: #888888; font-size: 11px; text-align: center; padding: 20px;">
-                        No alerts yet...
-                    </div>
-                `;
-            }
-
-            // Activity Stream - FULL DETAILS display
-            if (data.activity_stream && data.activity_stream.length > 0) {
-                let activityHtml = '';
-                // Show most recent first
-                [...data.activity_stream].reverse().forEach(act => {
-                    const catClass = act.category ? 'cat-' + act.category.toLowerCase() : '';
-                    const icon = act.icon || '🌐';
-                    const source = act.source || 'NET';
-                    const protocol = act.protocol || 'TCP';
-                    
-                    // Build detailed info line
-                    let detailsHtml = '';
-                    if (act.full_url) {
-                        detailsHtml += `<div class="activity-url">🔗 ${act.full_url}</div>`;
-                    }
-                    if (act.path && act.path !== '/') {
-                        detailsHtml += `<span class="activity-path">📄 Path: ${act.path}</span>`;
-                    }
-                    if (act.method) {
-                        detailsHtml += `<span class="activity-method">[${act.method}]</span>`;
-                    }
-                    if (act.user_agent && act.user_agent !== 'Unknown' && act.user_agent !== 'unknown') {
-                        // Shorten user agent
-                        let ua = act.user_agent;
-                        if (ua.includes('iPhone')) ua = '📱 iPhone';
-                        else if (ua.includes('Android')) ua = '📱 Android';
-                        else if (ua.includes('Windows')) ua = '💻 Windows';
-                        else if (ua.includes('Mac')) ua = '🍎 Mac';
-                        else if (ua.includes('Linux')) ua = '🐧 Linux';
-                        else if (ua.length > 30) ua = ua.substring(0, 30) + '...';
-                        detailsHtml += `<span class="activity-ua">👤 ${ua}</span>`;
-                    }
-                    if (act.dst_ip) {
-                        detailsHtml += `<span class="activity-dst">→ ${act.dst_ip}</span>`;
-                    }
-                    if (act.bytes) {
-                        detailsHtml += `<span class="activity-bytes">${act.bytes}B</span>`;
-                    }
-                    
-                    activityHtml += `
-                        <div class="activity-item-full" style="border-left-color: ${getCategoryColor(act.category)}">
-                            <div class="activity-main-row">
-                                <span class="activity-icon">${icon}</span>
-                                <span class="activity-time">[${new Date(act.timestamp).toLocaleTimeString()}]</span>
-                                <span class="activity-device">${act.device}</span>
-                                <span class="activity-action">is ${act.action}</span>
-                                <span class="activity-service">${act.service}</span>
-                                <span class="activity-cat ${catClass}">${act.category || 'WEB'}</span>
-                                <span class="activity-proto">${protocol}</span>
-                                <span class="activity-source">[${source}]</span>
-                            </div>
-                            <div class="activity-details-row">
-                                ${detailsHtml}
-                            </div>
-                        </div>
-                    `;
-                });
-                document.getElementById('activityStreamContainer').innerHTML = activityHtml;
-            }
+            // Activity
+            const acts = [...(data.activity_stream || [])].reverse().filter(a =>
+                matchesFilter(`${a.device} ${a.service} ${a.category} ${a.protocol} ${a.full_url} ${a.dst_ip}`)
+            );
+            document.getElementById('navActivityCount').textContent = acts.length;
+            document.getElementById('activityCount').textContent = `${acts.length} events`;
+            document.getElementById('overviewActivity').innerHTML = renderActivityRows(acts.slice(0, 14));
+            document.getElementById('activityStreamContainer').innerHTML = renderActivityRows(acts);
 
             // Top Talkers
-            let talkersHtml = '<div class="bar-chart">';
             const maxBytes = data.top_talkers[0]?.total_bytes || 1;
-            data.top_talkers.slice(0, 10).forEach(talker => {
-                const width = (talker.total_bytes / maxBytes) * 100;
-                talkersHtml += `
-                    <div class="bar">
-                        <div class="bar-label">${talker.name}${talker.geo ? ` <span style="color:#888;font-size:11px">${talker.geo}</span>` : ''}</div>
-                        <div class="bar-fill" style="width: ${width}%">
-                            ${formatBytes(talker.total_bytes)} (↑${formatBytes(talker.bytes_sent)} ↓${formatBytes(talker.bytes_received)})
+            const talkers = (data.top_talkers || []).slice(0, 10).filter(t => matchesFilter(`${t.name} ${t.ip} ${t.geo}`));
+            document.getElementById('topTalkersContainer').innerHTML = talkers.length ? `<div class="bar-chart">${
+                talkers.map(t => `
+                    <div class="bar-row">
+                        <div class="bar-label" title="${t.name}">${t.name}${t.geo ? ` <span style="color:var(--text-3);font-size:11px">· ${t.geo}</span>` : ''}</div>
+                        <div class="bar-track"><div class="bar-fill" style="width:${(t.total_bytes / maxBytes) * 100}%"></div></div>
+                        <div class="bar-val">${formatBytes(t.total_bytes)}</div>
+                    </div>
+                `).join('')
+            }</div>` : '<div class="empty-state">No bandwidth data yet.</div>';
+
+            // Devices
+            const devices = (data.devices || []).filter(d => matchesFilter(`${d.name} ${d.ip} ${d.mac} ${d.vendor}`));
+            document.getElementById('devicesContainer').innerHTML = devices.length ? devices.map(d => `
+                <div class="item-card">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+                        <strong style="color:#7dd3fc;">${d.name}</strong>
+                        <span class="badge ${d.status === 'online' ? 'badge-emerald' : ''}">${d.status || 'seen'}</span>
+                    </div>
+                    <div class="mono" style="font-size:12px;margin-bottom:3px;">${d.ip}</div>
+                    <div style="font-size:11px;color:var(--text-2);"><span class="mono">${d.mac}</span>${d.vendor ? ` · ${d.vendor}` : ''}</div>
+                    <div class="mono" style="font-size:10.5px;color:var(--text-3);margin-top:6px;">
+                        ↑ ${formatBytes(d.bytes_sent)} · ↓ ${formatBytes(d.bytes_received)}
+                    </div>
+                </div>
+            `).join('') : '<div class="empty-state">No devices detected.</div>';
+
+            // Connections & Ports
+            const conns = (data.top_connections || []).filter(c => matchesFilter(`${c.src} ${c.dst} ${(c.protocols || []).join(' ')}`));
+            document.getElementById('connectionsContainer').innerHTML = conns.length ? `
+                <table>
+                    <thead><tr><th>Source</th><th>Destination</th><th>Protocols</th><th>Ports</th><th>Packets</th><th>Volume</th></tr></thead>
+                    <tbody>
+                        ${conns.map(c => `
+                            <tr>
+                                <td class="mono" style="color:#fbbf24;">${c.src}</td>
+                                <td class="mono" style="color:#7dd3fc;">${c.dst}</td>
+                                <td>${(c.protocols || []).map(p => `<span class="chip">${p}</span>`).join(' ')}</td>
+                                <td class="mono" style="color:var(--text-2);">${(c.ports || []).slice(0, 6).join(', ')}</td>
+                                <td class="mono">${c.packets.toLocaleString()}</td>
+                                <td class="mono">${formatBytes(c.bytes)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            ` : '<div class="empty-state">No active connections.</div>';
+
+            const ports = (data.top_ports || []).slice(0, 12);
+            const maxPort = ports[0]?.count || 1;
+            document.getElementById('portsChart').innerHTML = ports.length ? `<div class="bar-chart">${
+                ports.map(p => `
+                    <div class="bar-row">
+                        <div class="bar-label mono">Port ${p.port}</div>
+                        <div class="bar-track"><div class="bar-fill" style="width:${(p.count / maxPort) * 100}%"></div></div>
+                        <div class="bar-val">${p.count.toLocaleString()}</div>
+                    </div>
+                `).join('')
+            }</div>` : '<div class="empty-state">No port data yet.</div>';
+
+            // Packets
+            const pkts = [...(data.packets || [])].reverse().filter(p =>
+                matchesFilter(`${p.id} ${p.protocol} ${p.src_ip} ${p.dst_ip} ${p.details?.sni} ${p.details?.query}`)
+            ).slice(0, 100);
+            document.getElementById('packetsContainer').innerHTML = pkts.length ? pkts.map(pkt => {
+                const pc = getProtoColor(pkt.protocol);
+                const bits = [];
+                if (pkt.details?.service) bits.push(pkt.details.service);
+                if (pkt.details?.sni) bits.push(`SNI: ${pkt.details.sni}`);
+                if (pkt.details?.query) bits.push(`DNS: ${pkt.details.query}`);
+                if (pkt.http_info?.type === 'request') bits.push(`${pkt.http_info.method} ${pkt.http_info.host}${pkt.http_info.path}`);
+                return `
+                    <div class="packet-card" style="border-left-color:${pc}" onclick="window.open('/packet/${pkt.id}', '_blank')">
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <span class="mono" style="color:#fbbf24;font-weight:700;">#${pkt.id}</span>
+                            <span class="mono" style="font-size:10.5px;color:var(--text-3);">${pkt.timestamp}</span>
+                            <span class="chip" style="color:${pc};border:1px solid ${pc}55;background:${pc}18;">${pkt.protocol}</span>
+                            <span class="chip">${(pkt.direction || 'unknown').toUpperCase()}</span>
+                            <span class="mono" style="font-size:10.5px;color:var(--text-3);">${pkt.size} B</span>
+                            <span style="margin-left:auto;font-size:11px;color:var(--sky);">Inspect →</span>
+                        </div>
+                        <div class="mono" style="font-size:11.5px;color:var(--text-2);margin-top:4px;">
+                            ${pkt.src_ip || 'N/A'}:${pkt.details?.sport ?? '?'} → ${pkt.dst_ip || 'N/A'}:${pkt.details?.dport ?? '?'}
+                            ${bits.length ? ` · <span style="color:var(--text-1);">${bits.join(' · ')}</span>` : ''}
                         </div>
                     </div>
                 `;
-            });
-            talkersHtml += '</div>';
-            document.getElementById('topTalkersContainer').innerHTML = talkersHtml;
+            }).join('') : '<div class="empty-state">No packets matching filter.</div>';
 
-            // All Devices
-            let devicesHtml = '';
-            data.devices.forEach(device => {
-                devicesHtml += `
-                    <div class="device-item">
-                        <div class="device-header">
-                            <span class="device-name">${device.name}</span>${device.vendor ? ` <span style="color:#888;font-size:11px">[${device.vendor}]</span>` : ''}
-                            <span class="device-ip">${device.ip}</span>
+            // Sites & DNS
+            const sites = (data.visited_sites || []).filter(s => matchesFilter(`${s.domain} ${s.type}`));
+            document.getElementById('visitedSitesContainer').innerHTML = sites.length ? `
+                <table>
+                    <thead><tr><th>Domain</th><th>Protocol</th><th>Devices</th><th>Hits</th><th>Last Seen</th></tr></thead>
+                    <tbody>
+                        ${sites.map(s => `
+                            <tr>
+                                <td class="mono" style="color:#7dd3fc;">${s.domain}</td>
+                                <td><span class="badge ${s.type === 'HTTPS' ? 'badge-emerald' : 'badge-amber'}">${s.type}</span></td>
+                                <td class="mono">${s.device_count}</td>
+                                <td class="mono">${s.count}</td>
+                                <td class="mono" style="color:var(--text-2);">${new Date(s.last_seen).toLocaleTimeString()}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            ` : '<div class="empty-state">No visited sites yet.</div>';
+
+            const dnsEntries = Object.entries(data.dns_queries || {}).filter(([ip, qs]) =>
+                matchesFilter(ip + ' ' + qs.map(q => q.domain).join(' '))
+            );
+            document.getElementById('dnsContainer').innerHTML = dnsEntries.length ? `<div class="device-grid">${
+                dnsEntries.map(([ip, qs]) => `
+                    <div class="item-card">
+                        <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+                            <strong class="mono" style="color:#7dd3fc;">${ip}</strong>
+                            <span class="badge">${qs.length}</span>
                         </div>
-                        <div class="device-stats">
-                            MAC: ${device.mac} | 
-                            Status: <span style="color: ${device.status === 'online' ? '#00ff00' : '#888'};">${device.status || 'unknown'}</span> 
-                            (${device.discovery_method === 'arp_scan' ? 'Active Scan' : 'Passive'}) |
-                            Sent: ${device.packets_sent} pkts (${formatBytes(device.bytes_sent)}) | 
-                            Received: ${device.packets_received} pkts (${formatBytes(device.bytes_received)})
-                        </div>
-                    </div>
-                `;
-            });
-            document.getElementById('devicesContainer').innerHTML = devicesHtml || '<p>No devices detected</p>';
-
-            // Visited Sites
-            if (data.visited_sites) {
-                let sitesHtml = '<table style="width:100%"><tr><th>DOMAIN</th><th>TYPE</th><th>DEVICES</th><th>HITS</th><th>LAST SEEN</th></tr>';
-                data.visited_sites.forEach(site => {
-                    sitesHtml += `
-                        <tr>
-                            <td style="color: #00ffff;">${site.domain}</td>
-                            <td style="color: ${site.type === 'HTTPS' ? '#ff9900' : '#ffff00'};">${site.type}</td>
-                            <td>${site.device_count}</td>
-                            <td>${site.count}</td>
-                            <td>${new Date(site.last_seen).toLocaleTimeString()}</td>
-                        </tr>
-                    `;
-                });
-                sitesHtml += '</table>';
-                document.getElementById('visitedSitesContainer').innerHTML = sitesHtml;
-            }
-
-            // Connections
-            let connectionsHtml = '';
-            data.top_connections.forEach(conn => {
-                connectionsHtml += `
-                    <div class="connection-item">
-                        <div><span class="direction-outgoing">${conn.src}</span> → <span class="direction-incoming">${conn.dst}</span></div>
-                        <div style="font-size: 11px; color: #00aa00;">
-                            ${formatBytes(conn.bytes)} | ${conn.packets} packets | 
-                            Protocols: ${conn.protocols.join(', ')} | 
-                            Ports: ${conn.ports.slice(0, 5).join(', ')}
+                        <div class="mono" style="font-size:11px;color:var(--text-2);display:flex;flex-direction:column;gap:2px;">
+                            ${qs.slice(-10).reverse().map(q => `<div>→ ${q.domain}</div>`).join('')}
                         </div>
                     </div>
-                `;
-            });
-            document.getElementById('connectionsContainer').innerHTML = connectionsHtml || '<p>No connections</p>';
-
-            // Protocols
-            let protocolsHtml = '<div class="bar-chart">';
-            const maxProto = data.protocols[0]?.count || 1;
-            data.protocols.forEach(proto => {
-                const width = (proto.count / maxProto) * 100;
-                protocolsHtml += `
-                    <div class="bar">
-                        <div class="bar-label protocol-${proto.name.toLowerCase()}">${proto.name}</div>
-                        <div class="bar-fill" style="width: ${width}%">${proto.count.toLocaleString()}</div>
-                    </div>
-                `;
-            });
-            protocolsHtml += '</div>';
-            document.getElementById('protocolsChart').innerHTML = protocolsHtml;
-
-            // Ports
-            let portsHtml = '<div class="bar-chart">';
-            const maxPort = data.top_ports[0]?.count || 1;
-            data.top_ports.slice(0, 15).forEach(port => {
-                const width = (port.count / maxPort) * 100;
-                portsHtml += `
-                    <div class="bar">
-                        <div class="bar-label">Port ${port.port}</div>
-                        <div class="bar-fill" style="width: ${width}%">${port.count.toLocaleString()}</div>
-                    </div>
-                `;
-            });
-            portsHtml += '</div>';
-            document.getElementById('portsChart').innerHTML = portsHtml;
-
-            // Packets - Clickable with full details
-            let packetsHtml = '';
-            data.packets.reverse().slice(0, 100).forEach(pkt => {
-                const pktId = `pkt-${pkt.id}`;
-                const service = pkt.details?.service || '';
-                const note = pkt.details?.note || '';
-                const sni = pkt.details?.sni || '';
-                const query = pkt.details?.query || '';
-                
-                // Build extra info section
-                let extraInfo = '';
-                if (service) extraInfo += `<div class="pkt-service">🔧 Service: <strong>${service}</strong></div>`;
-                if (sni) extraInfo += `<div class="pkt-sni">🌐 SNI/Domain: <strong>${sni}</strong></div>`;
-                if (query) extraInfo += `<div class="pkt-dns">🔍 DNS Query: <strong>${query}</strong></div>`;
-                if (note) extraInfo += `<div class="pkt-note">⚠️ ${note}</div>`;
-                if (pkt.http_info) {
-                    if (pkt.http_info.type === 'request') {
-                        extraInfo += `<div class="pkt-http">📤 HTTP ${pkt.http_info.method} ${pkt.http_info.host}${pkt.http_info.path}</div>`;
-                        if (pkt.http_info.user_agent) extraInfo += `<div class="pkt-ua">👤 User-Agent: ${pkt.http_info.user_agent}</div>`;
-                    } else if (pkt.http_info.type === 'response') {
-                        extraInfo += `<div class="pkt-http">📥 HTTP Response ${pkt.http_info.status} - ${pkt.http_info.content_type}</div>`;
-                    }
-                }
-                
-                // Protocol color
-                const protoColors = {
-                    'WireGuard': '#9966ff',
-                    'QUIC': '#ff9900',
-                    'OpenVPN': '#00ff99',
-                    'IPSec': '#ff6699',
-                    'DNS': '#00ffff',
-                    'HTTPS': '#00ff00',
-                    'HTTP': '#ffff00',
-                    'TCP': '#ff00ff',
-                    'UDP': '#00ffff',
-                    'SIP': '#ff9966',
-                    'RTP': '#66ff99'
-                };
-                const protoColor = protoColors[pkt.protocol] || '#888888';
-                
-                packetsHtml += `
-                    <div class="packet-item-clickable" onclick="window.open('/packet/${pkt.id}', '_blank')">
-                        <div class="packet-header">
-                            <span class="pkt-id">#${pkt.id}</span> 
-                            <span class="pkt-time">[${pkt.timestamp}]</span> 
-                            <span class="pkt-proto" style="color: ${protoColor}; border-color: ${protoColor};">${pkt.protocol}</span>
-                            <span class="pkt-dir direction-${pkt.direction}">${pkt.direction.toUpperCase()}</span>
-                            <span class="pkt-size">${pkt.size}B</span>
-                            <span class="pkt-open-hint">🔗 Click to open details</span>
-                        </div>
-                        <div class="packet-route">
-                            ${pkt.src_ip || 'N/A'}:${pkt.details?.sport || '?'} → 
-                            ${pkt.dst_ip || 'N/A'}:${pkt.details?.dport || '?'}
-                            ${pkt.content_type ? `<span class="pkt-content-type">| ${pkt.content_type}</span>` : ''}
-                        </div>
-                        <div class="packet-preview">
-                            ${extraInfo || '<span style="color:#666;">Click to see full packet details</span>'}
-                        </div>
-                    </div>
-                `;
-            });
-            document.getElementById('packetsContainer').innerHTML = packetsHtml || '<p>No packets</p>';
-
-            // DNS
-            let dnsHtml = '';
-            for (let ip in data.dns_queries) {
-                dnsHtml += `<div class="device-item"><div class="device-name">${ip}</div>`;
-                data.dns_queries[ip].forEach(query => {
-                    dnsHtml += `<div style="font-size: 11px; color: #00aa00;">→ ${query.domain}</div>`;
-                });
-                dnsHtml += '</div>';
-            }
-            document.getElementById('dnsContainer').innerHTML = dnsHtml || '<p>No DNS queries</p>';
+                `).join('')
+            }</div>` : '<div class="empty-state">No DNS queries captured.</div>';
 
             // HTTP
-            let httpHtml = '';
-            data.http_requests.reverse().forEach(req => {
-                if (req.info.type === 'request') {
-                    httpHtml += `
-                        <div class="connection-item">
-                            <div style="color: #00ffff;">${req.info.method} ${req.info.host}${req.info.path}</div>
-                            <div style="font-size: 11px; color: #00aa00;">
-                                From: ${req.src_ip} | User-Agent: ${req.info.user_agent}
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-            document.getElementById('httpContainer').innerHTML = httpHtml || '<p>No HTTP requests</p>';
-
-            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            const httpReqs = [...(data.http_requests || [])].reverse().filter(r =>
+                r.info?.type === 'request' && matchesFilter(`${r.src_ip} ${r.info.host} ${r.info.path} ${r.info.method}`)
+            );
+            document.getElementById('httpContainer').innerHTML = httpReqs.length ? httpReqs.map(req => `
+                <div class="item-card" style="margin-bottom:8px;">
+                    <div class="mono" style="color:#fbbf24;font-size:12px;margin-bottom:4px;">
+                        <span class="badge badge-amber" style="margin-right:6px;">${req.info.method}</span>
+                        ${req.info.host}${req.info.path}
+                    </div>
+                    <div style="font-size:11px;color:var(--text-2);">From <span class="mono">${req.src_ip}</span> · UA: ${req.info.user_agent}</div>
+                </div>
+            `).join('') : '<div class="empty-state">No cleartext HTTP requests captured.</div>';
         }
 
         async function fetchStats() {
+            if (paused) return;
             try {
-                // Add cache busting with random number
-                const url = `${API_URL}?since=${lastPacketId}&t=${Date.now()}`;
-                const response = await fetch(url, {
-                    cache: 'no-store',
-                    headers: {
-                        'Cache-Control': 'no-cache',
-                        'Pragma': 'no-cache'
-                    }
-                });
+                const response = await fetch(`${API_URL}?since=${lastPacketId}&t=${Date.now()}`, { cache: 'no-store' });
                 if (!response.ok) throw new Error(`HTTP ${response.status}`);
                 const data = deepEscape(await response.json());
-                // only new packets are sent: merge them into the local buffer
-                if (data.stats.total_packets < lastTotal) packetCache = [];
+
+                if (data.stats.total_packets < lastTotal) {
+                    packetCache = [];
+                    prevTotalPackets = null;
+                }
                 lastTotal = data.stats.total_packets;
                 packetCache = packetCache.concat(data.packets).slice(-200);
                 if (packetCache.length) lastPacketId = packetCache[packetCache.length - 1].id;
                 data.packets = packetCache.slice();
-                console.log(`[${new Date().toLocaleTimeString()}] Fetched ${data.packets.length} packets, Total: ${data.stats.total_packets}, Devices: ${data.devices.length}`);
 
-                // Flash update indicator
-                const indicator = document.getElementById('updateIndicator');
-                indicator.style.color = '#ffff00';
-                setTimeout(() => indicator.style.color = '#00ff00', 200);
+                // Sample instant rate for live throughput graph
+                const nowMs = Date.now();
+                if (prevTotalPackets !== null && prevSampleTime !== null) {
+                    const dt = Math.max((nowMs - prevSampleTime) / 1000, 0.5);
+                    const dp = Math.max(0, data.stats.total_packets - prevTotalPackets);
+                    const db = Math.max(0, data.stats.total_bytes - prevTotalBytes);
+                    ppsSeries.push(dp / dt);
+                    kbpsSeries.push((db / 1024) / dt);
+                } else {
+                    ppsSeries.push(data.stats.packets_per_second || 0);
+                    kbpsSeries.push((data.stats.bytes_per_second || 0) / 1024);
+                }
+                if (ppsSeries.length > MAX_POINTS) ppsSeries.shift();
+                if (kbpsSeries.length > MAX_POINTS) kbpsSeries.shift();
+                prevTotalPackets = data.stats.total_packets;
+                prevTotalBytes = data.stats.total_bytes;
+                prevSampleTime = nowMs;
 
                 updateDashboard(data);
 
-                // Update capture status
+                const pill = document.getElementById('captureStatusPill');
                 const statusEl = document.getElementById('captureStatus');
                 if (data.stats.total_packets > 0) {
-                    statusEl.textContent = `● LIVE (${data.stats.total_packets} pkts)`;
-                    statusEl.style.color = '#00ff00';
+                    pill.className = 'pill pill-live';
+                    statusEl.textContent = `Live · ${data.stats.total_packets.toLocaleString()} pkts`;
                 } else {
-                    statusEl.textContent = '○ WAITING FOR PACKETS...';
-                    statusEl.style.color = '#ffff00';
+                    pill.className = 'pill pill-warn';
+                    statusEl.textContent = 'Waiting for packets';
                 }
             } catch (error) {
-                console.error('Error fetching stats:', error);
-                const statusEl = document.getElementById('captureStatus');
-                statusEl.textContent = '✖ CONNECTION ERROR';
-                statusEl.style.color = '#ff0000';
-
-                const indicator = document.getElementById('updateIndicator');
-                indicator.textContent = '✖ Error';
-                indicator.style.color = '#ff0000';
+                document.getElementById('captureStatusPill').className = 'pill pill-danger';
+                document.getElementById('captureStatus').textContent = 'Disconnected';
             }
         }
 
-        // ---- PCAP analysis ----
-        let pcapReportText = '';
+        async function fetchAIAnalysis() {
+            try {
+                const r = await fetch(AI_API_URL, { cache: 'no-store' });
+                if (!r.ok) return;
+                const d = await r.json();
+                document.getElementById('aiSummary').textContent = d.summary || 'No summary available.';
+                document.getElementById('aiThreats').style.display = d.threats?.length ? 'block' : 'none';
+                document.getElementById('aiThreatsList').innerHTML = (d.threats || []).map(t => `<div class="ai-item ai-threat">• ${escapeHtml(t)}</div>`).join('');
+                document.getElementById('aiInsights').style.display = d.insights?.length ? 'block' : 'none';
+                document.getElementById('aiInsightsList').innerHTML = (d.insights || []).map(i => `<div class="ai-item ai-insight">• ${escapeHtml(i)}</div>`).join('');
+                if (d.last_update) document.getElementById('aiStatus').textContent = `${d.model ? d.model + ' · ' : ''}Updated ${new Date(d.last_update).toLocaleTimeString()}`;
+            } catch (e) { /* ignore */ }
+        }
+
+        // ---- PCAP & History ----
+        let pcapReportText = '', currentReportId = null;
 
         function showReport(j) {
             pcapReportText = j.report || '';
-            document.getElementById('pcapReport').textContent = pcapReportText +
-                (j.truncated ? '\n\n[... preview truncated - download the full report ...]' : '');
-            const dl = document.getElementById('pcapDownload');
-            const raw = document.getElementById('pcapOpenRaw');
+            document.getElementById('pcapReport').textContent = pcapReportText + (j.truncated ? '\n\n[... preview truncated ...]' : '');
+            const dl = document.getElementById('pcapDownload'), raw = document.getElementById('pcapOpenRaw');
             dl.href = `/api/pcap/report/${j.id}`;
             raw.href = `/api/pcap/report/${j.id}?inline=1`;
-            dl.style.display = raw.style.display = 'inline-block';
-            document.getElementById('pcapStatus').textContent =
-                `${j.name}: report ${formatBytes(j.size)}`;
+            dl.style.display = raw.style.display = 'inline-flex';
+            document.getElementById('pcapStatus').textContent = `${j.name} (${formatBytes(j.size)})`;
         }
 
         async function analyzePcap(file) {
             file = file || document.getElementById('pcapFile').files[0];
             const status = document.getElementById('pcapStatus');
-            if (!file) { status.textContent = 'choose a pcap file first'; return; }
+            if (!file) { status.textContent = 'Choose a PCAP file first'; return; }
             const fd = new FormData();
             fd.append('file', file);
             if (document.getElementById('pcapSkipPackets').checked) fd.append('skip', 'packets');
@@ -1522,30 +1921,25 @@
             if (dfl) fd.append('display_filter', dfl);
             const btn = document.getElementById('pcapAnalyzeBtn');
             btn.disabled = true;
-            status.textContent = `analyzing ${file.name} (${formatBytes(file.size)})...`;
-            document.getElementById('pcapReport').textContent = 'Analyzing...';
+            status.textContent = `Analyzing ${file.name}...`;
             try {
                 const j = await uploadWithProgress(fd);
                 await followJob(j.id);
             } catch (e) {
-                status.textContent = 'error: ' + e.message;
+                status.textContent = 'Error: ' + e.message;
                 document.getElementById('pcapReport').textContent = 'Analysis failed: ' + e.message;
-            } finally {
-                btn.disabled = false;
-            }
+            } finally { btn.disabled = false; }
         }
 
         async function analyzeLive() {
             const status = document.getElementById('pcapStatus');
-            status.textContent = 'snapshotting live capture...';
+            status.textContent = 'Snapshotting live capture...';
             try {
                 const r = await fetch('/api/export/report', { method: 'POST' });
                 const j = await r.json();
                 if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
                 await followJob(j.id);
-            } catch (e) {
-                status.textContent = 'error: ' + e.message;
-            }
+            } catch (e) { status.textContent = 'Error: ' + e.message; }
         }
 
         function setProgress(pct, label) {
@@ -1558,18 +1952,17 @@
             return new Promise((resolve, reject) => {
                 const x = new XMLHttpRequest();
                 x.open('POST', '/api/pcap/analyze');
-                x.upload.onprogress = e => { if (e.lengthComputable) setProgress(Math.round(100 * e.loaded / e.total), `uploading ${Math.round(100 * e.loaded / e.total)}%`); };
+                x.upload.onprogress = e => { if (e.lengthComputable) setProgress(Math.round(100 * e.loaded / e.total), `Uploading ${Math.round(100 * e.loaded / e.total)}%`); };
                 x.onload = () => {
                     let j = {};
                     try { j = JSON.parse(x.responseText); } catch (e) { j = { error: `HTTP ${x.status}` }; }
                     (x.status >= 200 && x.status < 300 && !j.error) ? resolve(j) : reject(new Error(j.error || `HTTP ${x.status}`));
                 };
-                x.onerror = () => reject(new Error('upload failed'));
+                x.onerror = () => reject(new Error('Upload failed'));
                 x.send(fd);
             });
         }
 
-        let currentReportId = null;
         async function followJob(id) {
             const status = document.getElementById('pcapStatus');
             while (true) {
@@ -1578,8 +1971,8 @@
                 if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
                 if (j.status === 'error') { setProgress(null); throw new Error(j.error); }
                 if (j.status === 'done') break;
-                setProgress(j.progress, `${escapeHtml(j.name)}: ${escapeHtml(j.stage)} (${j.progress}%)`);
-                status.textContent = 'analyzing...';
+                setProgress(j.progress, `${j.name}: ${j.stage} (${j.progress}%)`);
+                status.textContent = 'Analyzing...';
                 await new Promise(res => setTimeout(res, 700));
             }
             setProgress(null);
@@ -1593,7 +1986,7 @@
             if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`);
             currentReportId = id;
             document.getElementById('pcapAi').style.display = 'none';
-            document.getElementById('pcapAiBtn').style.display = 'inline-block';
+            document.getElementById('pcapAiBtn').style.display = 'inline-flex';
             showReport(j);
         }
 
@@ -1601,14 +1994,12 @@
             if (!currentReportId) return;
             const box = document.getElementById('pcapAi');
             box.style.display = 'block';
-            box.textContent = 'Asking the AI model (credential values are not sent)...';
+            box.textContent = 'Requesting AI assessment (credentials are redacted)...';
             try {
                 const r = await fetch(`/api/pcap/ai/${currentReportId}`, { method: 'POST' });
                 const j = await r.json();
                 box.textContent = j.error ? 'AI: ' + j.error : `AI assessment (${j.model}):\n\n${j.analysis}`;
-            } catch (e) {
-                box.textContent = 'AI request failed: ' + e.message;
-            }
+            } catch (e) { box.textContent = 'AI request failed: ' + e.message; }
         }
 
         async function loadJobs() {
@@ -1616,7 +2007,8 @@
                 const r = await fetch('/api/pcap/jobs');
                 const jobs = (await r.json()).filter(j => j.status === 'done').slice(0, 10);
                 document.getElementById('pcapJobs').innerHTML = jobs.length ? 'Recent reports: ' + jobs.map(j =>
-                    `<a onclick="openReport('${escapeHtml(j.id)}')" title="${escapeHtml(j.created)}">${escapeHtml(j.name)} (${formatBytes(j.size)})</a>`).join('') : '';
+                    `<a onclick="openReport('${escapeHtml(j.id)}')">${escapeHtml(j.name)} (${formatBytes(j.size)})</a>`
+                ).join('') : '';
             } catch (e) { /* ignore */ }
         }
 
@@ -1629,14 +2021,12 @@
                 const rows = await r.json();
                 if (!r.ok) throw new Error(rows.error || `HTTP ${r.status}`);
                 st.textContent = `${rows.length} rows`;
-                if (!rows.length) { document.getElementById('histContainer').innerHTML = '<p>No entries</p>'; return; }
+                if (!rows.length) { document.getElementById('histContainer').innerHTML = '<div class="empty-state">No entries found.</div>'; return; }
                 const cols = Object.keys(rows[0]);
-                document.getElementById('histContainer').innerHTML = '<table class="hist-table"><tr>' +
-                    cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr>' +
-                    rows.map(row => '<tr>' + cols.map(c => `<td>${escapeHtml(row[c] ?? '')}</td>`).join('') + '</tr>').join('') + '</table>';
-            } catch (e) {
-                st.textContent = 'error: ' + e.message;
-            }
+                document.getElementById('histContainer').innerHTML = '<table><thead><tr>' +
+                    cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead><tbody>' +
+                    rows.map(row => '<tr>' + cols.map(c => `<td class="mono">${escapeHtml(row[c] ?? '')}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
+            } catch (e) { st.textContent = 'Error: ' + e.message; }
         }
 
         let searchPos = 0, lastQuery = '';
@@ -1654,9 +2044,16 @@
             document.getElementById('pcapStatus').textContent = `"${q}": ${total} matches`;
             pre.innerHTML = escapeHtml(pcapReportText.slice(0, i)) + '<mark id="pcapHit">' +
                 escapeHtml(pcapReportText.slice(i, i + q.length)) + '</mark>' + escapeHtml(pcapReportText.slice(i + q.length));
-            const hit = document.getElementById('pcapHit');
-            pre.scrollTop = hit.offsetTop - pre.offsetTop - 100;
+            pre.scrollTop = document.getElementById('pcapHit').offsetTop - pre.offsetTop - 100;
         }
+
+        // Keyboard shortcut '/' to focus search
+        document.addEventListener('keydown', e => {
+            if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+                e.preventDefault();
+                document.getElementById('globalFilter').focus();
+            }
+        });
 
         (function setupDrop() {
             const drop = document.getElementById('pcapDrop');
@@ -1665,17 +2062,11 @@
             drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) analyzePcap(e.dataTransfer.files[0]); });
         })();
 
-        // Initial fetch
-        console.log('Starting packet monitor dashboard...');
         fetchStats();
         fetchAIAnalysis();
         loadJobs();
-
-        // Refresh every 2 seconds
         setInterval(fetchStats, REFRESH_INTERVAL);
         setInterval(fetchAIAnalysis, AI_REFRESH_INTERVAL);
-        console.log(`Auto-refresh enabled (every ${REFRESH_INTERVAL}ms)`);
-        console.log(`AI analysis refresh (every ${AI_REFRESH_INTERVAL}ms)`);
     </script>
 </body>
 

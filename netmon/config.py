@@ -44,7 +44,7 @@ MAX_STREAM_BUFFER = 256 * 1024
 
 # AI
 OLLAMA_URL = _env('OLLAMA_URL', 'http://localhost:11434')
-OLLAMA_MODEL = _env('OLLAMA_MODEL', 'qwen3-coder:480b-cloud')
+OLLAMA_MODEL = _env('OLLAMA_MODEL', 'qwen2.5-coder:3b')
 
 # Enrichment
 GEOIP_DB = _env('NETMON_GEOIP_DB', '')   # path to a MaxMind/DB-IP City or Country .mmdb

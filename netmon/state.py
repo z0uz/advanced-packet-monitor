@@ -26,6 +26,7 @@ monitor_data = {
     'top_talkers': [],  # Devices by traffic volume
     'bandwidth': defaultdict(lambda: {'sent': 0, 'received': 0}),
     'alerts': deque(maxlen=50),  # Security alerts
+    'secret_leaks': deque(maxlen=200),  # Redacted cleartext secret/credential exposure findings
     'activity_stream': deque(maxlen=500), # Human readable activity log - SOC-like feed
     'active_sessions': {}, # IP -> current service
     'ai_analysis': {
@@ -45,6 +46,7 @@ monitor_data = {
         'https': 0,
         'other': 0,
         'errors': 0,
+        'secret_leaks': 0,
         'start_time': datetime.now()
     },
     'errors': deque(maxlen=50),  # recent packet-processing errors (shown in the dashboard)

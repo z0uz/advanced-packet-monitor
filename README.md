@@ -4,7 +4,16 @@ A network monitor with a live web dashboard, local AI analysis (Ollama), and an 
 
 > ⚠️ Only use this on networks you own or are explicitly authorized to monitor. Some start scripts use ARP spoofing (MITM). See [SECURITY.md](SECURITY.md).
 
-![PCAP analysis tab](docs/dashboard-pcap-tab.png)
+![Overview Dashboard](docs/dashboard-overview.png)
+
+<details>
+<summary>More screenshots (Secret &amp; Encryption Audit, PCAP Lab)</summary>
+
+![Secret & Encryption Audit](docs/dashboard-secret-audit.png)
+
+![PCAP Lab](docs/dashboard-pcap-tab.png)
+
+</details>
 
 ---
 
@@ -12,9 +21,10 @@ A network monitor with a live web dashboard, local AI analysis (Ollama), and an 
 
 **Live monitoring**
 - Packet capture with Scapy (IPv4, IPv6, ARP, ICMP, TCP, UDP, DNS, HTTP, TLS SNI, Wi-Fi monitor-mode frames)
-- Real-time dashboard on port 9000: activity feed, devices, connections, protocols, packets, sites, DNS, HTTP
+- Real-time dashboard on port 9000: Bento overview with live throughput chart & protocol mix donut, activity feed, devices, connections, packets, sites/DNS, HTTP, and a dedicated **Secret & Encryption Audit** tab
+- **Cleartext secret & encryption hygiene audit (redacted by design):** continuously flags unencrypted HTTP Basic/Bearer/Digest/API-key headers, session cookies, URL/body password fields, common API key/token patterns (AWS, GitHub, GitLab, Slack, Google, SendGrid, npm/PyPI, DB URLs, JWTs, PEM private keys), and legacy cleartext auth (FTP, Telnet, POP3, IMAP, SMTP, LDAP, Redis, SNMP v1/v2c) — **never** storing or displaying raw secrets, with live hygiene grading (`A+`–`F`) and exportable Markdown/JSON reports
 - Security alerts: port scans (15+ ports in 60 s), ARP spoofing (IP → MAC changes), cleartext/risky services, with cooldowns so alerts don't flood
-- AI traffic summary through a local Ollama model, run without blocking capture
+- AI traffic summary through a local Ollama model (defaults to `qwen2.5-coder:3b`, with automatic fallback to any installed local Qwen/Ollama model), run without blocking capture
 - HTTP and TLS are reassembled from TCP streams, so requests and ClientHellos split across packets are still decoded
 - Threat intel: destinations and domains checked against free blocklists (abuse.ch Feodo, Emerging Threats, Spamhaus DROP, CERT.pl)
 - Enrichment: MAC vendor (Wireshark OUI database), country and network owner/ASN for public IPs (DB-IP lite)
@@ -131,7 +141,7 @@ docker run --rm -v "$PWD":/cap netmon --pcap /cap/capture.pcap -o /cap/report.tx
 | `NETMON_GEOIP_DB`, `NETMON_ASN_DB`, `NETMON_BLOCKLIST_DIR` | Use your own MaxMind/DB-IP `.mmdb` files or blocklist folder (any `.txt` with one IP, CIDR or domain per line) |
 | `-w, --write FILE` | Append every captured packet to a pcap |
 | `--replay FILE` | Feed a pcap into the dashboard instead of sniffing |
-| `OLLAMA_URL`, `OLLAMA_MODEL` | AI backend (default `http://localhost:11434`, `qwen3-coder:480b-cloud`) |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | AI backend (default `http://localhost:11434`, `qwen2.5-coder:3b`, auto-falls back to installed Qwen/Ollama models) |
 | `MONITOR_KEEP_PACKETS` | Packets kept in memory for export (default 10000) |
 | `PCAP_MAX_UPLOAD_MB` | Dashboard upload limit (default 500) |
 
@@ -164,6 +174,7 @@ docker run --rm -v "$PWD":/cap netmon --pcap /cap/capture.pcap -o /cap/report.tx
 | `POST /api/pcap/ai/<id>` | AI threat assessment of a finished report |
 | `GET /api/export.pcap` | Download the live capture buffer |
 | `POST /api/export/report` | Start a report job for the live capture buffer |
+| `GET /api/audit/report` | Download redacted cleartext hygiene &amp; secret-exposure report (`?format=md\|json`) |
 
 All endpoints use the dashboard password when one is set (HTTP Basic auth), e.g. `curl -u admin:PASS -F file=@cap.pcap 'http://host:9000/api/pcap/analyze?sync=1'`.
 
@@ -177,6 +188,7 @@ pcap_analyzer.py             entry point for the standalone PCAP analyzer
 netmon/
   cli.py                     command-line options and startup
   capture.py                 sniffing, packet decoding, alerts
+  secrets_audit.py           redacted cleartext secret/credential leak audit & hygiene score
   streams.py                 live TCP reassembly for HTTP and TLS
   pcap_analyzer.py           raw-text PCAP report engine
   jobs.py                    background PCAP jobs, progress, report cleanup

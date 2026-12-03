@@ -13,6 +13,7 @@ from flask import Response
 from netmon import config, pcap_analyzer
 from netmon.jobs import JobManager
 from netmon import enrich, store
+from netmon.secrets_audit import compute_hygiene_posture
 from netmon.state import monitor_data
 from netmon.ai import ai_analyzer
 
@@ -196,6 +197,8 @@ def get_full_stats():
             },
             'http_requests': list(monitor_data['http_requests'])[-20:],
             'alerts': list(monitor_data['alerts']),
+            'secret_leaks': list(monitor_data['secret_leaks']),
+            'hygiene': compute_hygiene_posture(monitor_data['stats'], monitor_data['protocols'], monitor_data['secret_leaks']),
             'stats': {
                 **monitor_data['stats'],
                 'uptime_seconds': uptime.total_seconds(),
@@ -353,3 +356,54 @@ def export_report():
     if job['status'] == 'error':
         return jsonify({'error': job['error']}), 400
     return pcap_report(job['id'])
+
+
+@app.route('/api/audit/report')
+def audit_report():
+    """Export a redacted cleartext hygiene & secret-leak compliance report (JSON or Markdown)."""
+    with monitor_data['lock']:
+        leaks = list(monitor_data['secret_leaks'])
+        hygiene = compute_hygiene_posture(monitor_data['stats'], monitor_data['protocols'], leaks)
+        total_packets = monitor_data['stats']['total_packets']
+        device_count = len(monitor_data['devices'])
+    generated_at = datetime.now().isoformat(timespec='seconds')
+    if request.args.get('format') == 'json':
+        return jsonify({
+            'generated_at': generated_at,
+            'total_packets': total_packets,
+            'devices_observed': device_count,
+            'hygiene': hygiene,
+            'findings': leaks,
+        })
+    lines = [
+        '# NetMon Network Hygiene & Cleartext Exposure Report',
+        '',
+        f'- **Generated:** {generated_at}',
+        f'- **Hygiene Grade:** {hygiene["grade"]} ({hygiene["status"].replace("_", " ").upper()})',
+        f'- **Encryption Ratio:** {hygiene["encryption_pct"]}% ({hygiene["encrypted_packets"]} encrypted vs {hygiene["cleartext_http_packets"]} cleartext HTTP packets)',
+        f'- **Total Packets Analyzed:** {total_packets}',
+        f'- **Devices Observed:** {device_count}',
+        f'- **Cleartext Exposure Findings:** {len(leaks)} (all values strictly redacted)',
+        '',
+        '## Findings',
+        '',
+    ]
+    if not leaks:
+        lines.append('All clear — no cleartext passwords, API keys, tokens, or private keys were detected.')
+    else:
+        for i, l in enumerate(leaks, 1):
+            target = l.get('host') or f"{l.get('dst_ip')}:{l.get('dst_port')}"
+            lines.extend([
+                f"### {i}. [{l.get('severity', '').upper()}] {l.get('kind')}",
+                f"- **Time:** {l.get('timestamp', '')}",
+                f"- **Flow:** `{l.get('src_ip')}` -> `{target}` ({l.get('protocol')})",
+                f"- **Location:** `{l.get('location')}` — `{l.get('redacted_detail')}`",
+                f"- **Remediation:** {l.get('remediation')}",
+                '',
+            ])
+    body = '\n'.join(lines) + '\n'
+    return Response(
+        body,
+        mimetype='text/markdown; charset=utf-8',
+        headers={'Content-Disposition': f'attachment; filename="netmon_hygiene_report_{datetime.now().strftime("%Y%m%d_%H%M%S")}.md"'},
+    )

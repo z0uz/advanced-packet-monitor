@@ -15,13 +15,30 @@ class AIAnalyzer:
         self.last_analysis_time = None
         self.analysis_interval = 30  # Analyze every 30 seconds
         
-    def check_ollama(self):
-        """Check if Ollama is running"""
+    def list_models(self):
+        """Return list of installed Ollama model names (empty if unreachable)."""
         try:
             response = requests.get(f"{self.ollama_url}/api/tags", timeout=2)
-            return response.status_code == 200
-        except:
-            return False
+            if response.status_code == 200:
+                return [m.get('name', '') for m in response.json().get('models', []) if m.get('name')]
+        except Exception:
+            pass
+        return []
+
+    def check_ollama(self):
+        """Check if Ollama is running and resolve an installed model if the default is missing."""
+        models = self.list_models()
+        if not models:
+            try:
+                response = requests.get(f"{self.ollama_url}/api/tags", timeout=2)
+                return response.status_code == 200
+            except Exception:
+                return False
+        if self.model not in models:
+            # Prefer an installed qwen model, otherwise fall back to the first available model
+            qwen = next((m for m in models if 'qwen' in m.lower()), None)
+            self.model = qwen or models[0]
+        return True
     
     def analyze_traffic(self, data):
         """Analyze network traffic using Ollama"""
@@ -112,7 +129,8 @@ RECOMMENDATIONS: [1-2 specific actions]
                 return {
                     'summary': summary_text[:400],  # Limit length
                     'threats': threats,
-                    'insights': insights
+                    'insights': insights,
+                    'model': self.model,
                 }
         except requests.exceptions.Timeout:
             return {
